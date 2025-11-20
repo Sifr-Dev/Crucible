@@ -1,9 +1,13 @@
 {
-  "name": "Forge",
-  "description": "Build and crafting tool",
+  "name": "Crucible",
+  "displayName": "Crucible",
+  "repo": "Forge",
+  "description": "Deterministic local build orchestration for polyglot projects",
+  "summary": "Java CLI that plans a declared target DAG, fingerprints inputs, runs real toolchains with bounded parallelism and restores only verified successful outputs from a local cache.",
   "stack": [
     "maven"
   ],
   "status": "experimental",
-  "primary_language": "Java"
+  "primary_language": "Java",
+  "license": "MIT"
 }

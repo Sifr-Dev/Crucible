@@ -6,7 +6,7 @@
   <groupId>dev.sifr</groupId>
   <artifactId>sifr-forge</artifactId>
   <version>0.1.0</version>
-  <name>Sifr Forge</name>
+  <name>Crucible</name>
   <description>Local, deterministic polyglot build orchestration.</description>
   <url>https://github.com/Sifr-Dev/Forge</url>
   <licenses>
