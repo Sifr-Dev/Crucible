@@ -54,10 +54,11 @@ parallel, and restores only successful outputs whose fingerprint still matches.
 - **`plan`, `run`, `graph` and `why` commands** for inspection.
   Proof: `src/main/java/dev/sifr/forge/Main.java`.
 - **Adapters for cmake, ninja, cargo, zig, go, gradle, maven, dotnet, uv, node,
-  dart and arbitrary argv.** Eleven of twelve adapters have been exercised
-  against the real toolchain; the Gradle adapter remains unverified because a
-  distribution Gradle differs from a project wrapper.
-  Proof: `src/main/java/dev/sifr/forge/Adapters.java`, `examples/`.
+  dart and arbitrary argv.** Ten of the eleven tool adapters have been verified
+  end to end against the real toolchain (cold build plus warm cache hit); the
+  Gradle adapter remains unverified because a distribution Gradle differs from
+  a project wrapper. Proof: `src/main/java/dev/sifr/forge/Adapters.java`,
+  `docs/ENGINEERING.md`, `examples/`.
 
 ## Quick start
 
