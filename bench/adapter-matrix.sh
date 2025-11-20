@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
-# Forge adapter verification: builds a real minimal project per supported
-# toolchain, runs `sifr-forge run` twice (cold, warm) and verifies the second
+# Crucible adapter verification: builds a real minimal project per supported
+# toolchain, runs `sifr-crucible run` twice (cold, warm) and verifies the second
 # run reports CACHE_HIT. Each case prints one JSON line.
 #
 # Usage: bench/adapter-matrix.sh <output-file>
 # Missing toolchains are reported as "skipped" with the reason, never as passed.
 set -uo pipefail
-cd "$(dirname "$0")/.."   # forge repo root
+cd "$(dirname "$0")/.."   # Crucible repo root
 
-JAR="$PWD/target/sifr-forge.jar"
+JAR="$PWD/target/sifr-crucible.jar"
 OUT="${1:?output file required}"
-WORK="$(mktemp -d /tmp/forge-adapters-XXXXXX)"
+WORK="$(mktemp -d /tmp/crucible-adapters-XXXXXX)"
 trap 'rm -rf "$WORK"' EXIT
 
 case_result() {  # name status detail
@@ -21,12 +21,12 @@ verify() {  # name workdir manifest-targets...
   local name="$1"; shift
   local dir="$1"; shift
   local rc=0
-  ( cd "$dir" && java -jar "$JAR" run forge.json "$@" > run1.log 2>&1 ) || rc=1
+  ( cd "$dir" && java -jar "$JAR" run crucible.json "$@" > run1.log 2>&1 ) || rc=1
   if [ $rc -ne 0 ]; then
     case_result "$name" FAILED "cold run failed: $(tail -c 200 "$dir/run1.log" | tr '\n' ' ')"
     return
   fi
-  ( cd "$dir" && java -jar "$JAR" run forge.json "$@" > run2.log 2>&1 ) || rc=1
+  ( cd "$dir" && java -jar "$JAR" run crucible.json "$@" > run2.log 2>&1 ) || rc=1
   if [ $rc -ne 0 ]; then
     case_result "$name" FAILED "warm run failed: $(tail -c 200 "$dir/run2.log" | tr '\n' ' ')"
     return
@@ -40,8 +40,8 @@ verify() {  # name workdir manifest-targets...
 
 # --- exec (no external toolchain) ---
 D="$WORK/exec"; mkdir -p "$D/src"
-cat > "$D/forge.json" <<'EOF'
-{"version":1,"targets":[{"id":"hello","adapter":"exec","argv":["/bin/sh","-c","mkdir -p out && printf 'forge-exec' > out/hello.txt"],"cwd":".","inputs":["src/in.txt"],"outputs":["out/hello.txt"]}]}
+cat > "$D/crucible.json" <<'EOF'
+{"version":1,"targets":[{"id":"hello","adapter":"exec","argv":["/bin/sh","-c","mkdir -p out && printf 'crucible-exec' > out/hello.txt"],"cwd":".","inputs":["src/in.txt"],"outputs":["out/hello.txt"]}]}
 EOF
 printf 'exec input' > "$D/src/in.txt"
 verify exec "$D"
@@ -55,12 +55,12 @@ int main(void) { FILE *f = fopen("out/token.txt", "w"); if (!f) return 1; fputs(
 EOF
   cat > "$D/CMakeLists.txt" <<'EOF'
 cmake_minimum_required(VERSION 3.20)
-project(forge_check C)
+project(crucible_check C)
 set(CMAKE_GENERATOR Ninja)
 add_executable(token src/main.c)
 target_compile_definitions(token PRIVATE OUT_DIR="${CMAKE_SOURCE_DIR}/out")
 EOF
-  cat > "$D/forge.json" <<'EOF'
+  cat > "$D/crucible.json" <<'EOF'
 {"version":1,"targets":[
  {"id":"configure","adapter":"cmake","argv":["-S",".","-B","build","-G","Ninja"],"outputs":["build/build.ninja"]},
  {"id":"build","adapter":"ninja","argv":["-C","build"],"dependsOn":["configure"],"outputs":["build/token"]},
@@ -76,11 +76,11 @@ if command -v cargo >/dev/null; then
   D="$WORK/cargo"; mkdir -p "$D/src"
   cat > "$D/Cargo.toml" <<'EOF'
 [package]
-name = "forge_check"
+name = "crucible_check"
 version = "0.1.0"
 edition = "2021"
 [[bin]]
-name = "forge_check"
+name = "crucible_check"
 path = "src/main.rs"
 [profile.dev]
 incremental = false
@@ -88,10 +88,10 @@ EOF
   cat > "$D/src/main.rs" <<'EOF'
 fn main() { std::fs::write("out/token.txt", "cargo-ok").unwrap(); }
 EOF
-  cat > "$D/forge.json" <<'EOF'
+  cat > "$D/crucible.json" <<'EOF'
 {"version":1,"targets":[
- {"id":"build","adapter":"cargo","argv":["--offline"],"inputs":["src/main.rs","Cargo.toml"],"outputs":["target/debug/forge_check"]},
- {"id":"run","adapter":"exec","argv":["/bin/sh","-c","mkdir -p out && ./target/debug/forge_check"],"dependsOn":["build"],"outputs":["out/token.txt"]}]}
+ {"id":"build","adapter":"cargo","argv":["--offline"],"inputs":["src/main.rs","Cargo.toml"],"outputs":["target/debug/crucible_check"]},
+ {"id":"run","adapter":"exec","argv":["/bin/sh","-c","mkdir -p out && ./target/debug/crucible_check"],"dependsOn":["build"],"outputs":["out/token.txt"]}]}
 EOF
   CARGO_HOME="$WORK/cargo-home" verify cargo "$D"
 else
@@ -103,12 +103,12 @@ if command -v zig >/dev/null; then
   D="$WORK/zig"; mkdir -p "$D/out"
   # A build-only case keeps the check toolchain-version agnostic: Zig 0.17
   # moved several std.fs helpers, so an artifact-writing program would test
-  # this machine's Zig rather than Forge's adapter.
+  # this machine's Zig rather than Crucible's adapter.
   cat > "$D/main.zig" <<'EOF'
 pub fn main() void {}
 EOF
-  cat > "$D/forge.json" <<'EOF'
-{"version":1,"targets":[{"id":"build","adapter":"zig","argv":["build-exe","main.zig","-femit-bin=out/forge_check","-O","Debug"],"inputs":["main.zig"],"outputs":["out/forge_check"]}]}
+  cat > "$D/crucible.json" <<'EOF'
+{"version":1,"targets":[{"id":"build","adapter":"zig","argv":["build-exe","main.zig","-femit-bin=out/crucible_check","-O","Debug"],"inputs":["main.zig"],"outputs":["out/crucible_check"]}]}
 EOF
   verify zig "$D"
 else
@@ -119,7 +119,7 @@ fi
 if command -v go >/dev/null; then
   D="$WORK/go"; mkdir -p "$D/out"
   cat > "$D/go.mod" <<'EOF'
-module forgecheck
+module cruciblecheck
 
 go 1.24
 EOF
@@ -130,9 +130,9 @@ import "os"
 
 func main() { os.WriteFile("out/token.txt", []byte("go-ok"), 0o644) }
 EOF
-  cat > "$D/forge.json" <<'EOF'
+  cat > "$D/crucible.json" <<'EOF'
 {"version":1,"targets":[
- {"id":"build","adapter":"go","argv":["-o","out/forge_check","."],"inputs":["main.go","go.mod"],"outputs":["out/forge_check"]}]}
+ {"id":"build","adapter":"go","argv":["-o","out/crucible_check","."],"inputs":["main.go","go.mod"],"outputs":["out/crucible_check"]}]}
 EOF
   verify go "$D"
 else
@@ -145,7 +145,7 @@ if command -v mvn >/dev/null; then
   cat > "$D/pom.xml" <<'EOF'
 <project xmlns="http://maven.apache.org/POM/4.0.0">
   <modelVersion>4.0.0</modelVersion>
-  <groupId>check</groupId><artifactId>forge-check</artifactId><version>0.1.0</version>
+  <groupId>check</groupId><artifactId>crucible-check</artifactId><version>0.1.0</version>
   <properties><maven.compiler.release>25</maven.compiler.release></properties>
   <build><plugins>
     <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-jar-plugin</artifactId><version>3.4.2</version>
@@ -163,10 +163,10 @@ public class Main {
     }
 }
 EOF
-  cat > "$D/forge.json" <<'EOF'
+  cat > "$D/crucible.json" <<'EOF'
 {"version":1,"targets":[
- {"id":"build","adapter":"maven","argv":["-q","--batch-mode","--no-transfer-progress","package"],"inputs":["pom.xml","src/main/java/check/Main.java"],"outputs":["target/forge-check-0.1.0.jar"]},
- {"id":"run","adapter":"exec","argv":["/usr/bin/java","-jar","target/forge-check-0.1.0.jar"],"dependsOn":["build"],"outputs":["out/token.txt"]}]}
+ {"id":"build","adapter":"maven","argv":["-q","--batch-mode","--no-transfer-progress","package"],"inputs":["pom.xml","src/main/java/check/Main.java"],"outputs":["target/crucible-check-0.1.0.jar"]},
+ {"id":"run","adapter":"exec","argv":["/usr/bin/java","-jar","target/crucible-check-0.1.0.jar"],"dependsOn":["build"],"outputs":["out/token.txt"]}]}
 EOF
   verify maven "$D"
 else
@@ -178,7 +178,7 @@ if command -v uv >/dev/null; then
   D="$WORK/uv"; mkdir -p "$D/src"
   cat > "$D/pyproject.toml" <<'EOF'
 [project]
-name = "forge-check"
+name = "crucible-check"
 version = "0.1.0"
 requires-python = ">=3.12"
 EOF
@@ -187,7 +187,7 @@ import pathlib
 pathlib.Path("out").mkdir(exist_ok=True)
 pathlib.Path("out/token.txt").write_text("uv-ok")
 EOF
-  cat > "$D/forge.json" <<'EOF'
+  cat > "$D/crucible.json" <<'EOF'
 {"version":1,"targets":[{"id":"run","adapter":"uv","argv":["run","--no-project","python3","step.py"],"inputs":["step.py","pyproject.toml"],"outputs":["out/token.txt"]}]}
 EOF
   verify uv "$D"
@@ -203,7 +203,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 mkdirSync("out", { recursive: true });
 writeFileSync("out/token.txt", "node-ok");
 EOF
-  cat > "$D/forge.json" <<'EOF'
+  cat > "$D/crucible.json" <<'EOF'
 {"version":1,"targets":[{"id":"run","adapter":"node","argv":["step.mjs"],"inputs":["step.mjs"],"outputs":["out/token.txt"]}]}
 EOF
   verify node "$D"
@@ -221,7 +221,7 @@ void main() {
   File('out/token.txt').writeAsStringSync('dart-ok');
 }
 EOF
-  cat > "$D/forge.json" <<'EOF'
+  cat > "$D/crucible.json" <<'EOF'
 {"version":1,"targets":[{"id":"build","adapter":"dart","argv":["compile","exe","token.dart","-o","out/token"],"inputs":["token.dart"],"outputs":["out/token"]}]}
 EOF
   verify dart "$D"
@@ -232,7 +232,7 @@ fi
 # --- dotnet ---
 if command -v dotnet >/dev/null; then
   D="$WORK/dotnet"; mkdir -p "$D"
-  cat > "$D/forge.csproj" <<'EOF'
+  cat > "$D/crucible.csproj" <<'EOF'
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
@@ -246,8 +246,8 @@ using System.IO;
 System.IO.Directory.CreateDirectory("out");
 System.IO.File.WriteAllText("out/token.txt", "dotnet-ok");
 EOF
-  cat > "$D/forge.json" <<'EOF'
-{"version":1,"targets":[{"id":"build","adapter":"dotnet","argv":["build","forge.csproj","-c","Release","-o","out/bin"],"inputs":["Program.cs","forge.csproj"],"outputs":["out/bin/token.dll"]}]}
+  cat > "$D/crucible.json" <<'EOF'
+{"version":1,"targets":[{"id":"build","adapter":"dotnet","argv":["build","crucible.csproj","-c","Release","-o","out/bin"],"inputs":["Program.cs","crucible.csproj"],"outputs":["out/bin/token.dll"]}]}
 EOF
   verify dotnet "$D"
 else

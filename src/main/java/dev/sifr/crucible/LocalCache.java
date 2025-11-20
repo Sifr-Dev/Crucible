@@ -1,4 +1,4 @@
-package dev.sifr.forge;
+package dev.sifr.crucible;
 
 import java.io.*;
 import java.nio.charset.StandardCharsets;
@@ -23,12 +23,12 @@ public final class LocalCache {
     /** Recorded when the filesystem cannot express POSIX permissions. */
     private static final String NO_MODE = "n/a";
     private final Path root;
-    public LocalCache(Path projectRoot) { root = projectRoot.resolve(".forge/cache"); }
+    public LocalCache(Path projectRoot) { root = projectRoot.resolve(".crucible/cache"); }
     public record Entry(String fingerprint, Map<String, String> outputs, Map<String, String> modes) {}
     public enum Status { HIT, MISS, CORRUPT }
     public record Lookup(Status status, Entry entry) {}
 
-    public Lookup lookup(Manifest manifest, Target target, String fingerprint) throws ForgeException {
+    public Lookup lookup(Manifest manifest, Target target, String fingerprint) throws CrucibleException {
         Path file = root.resolve(fingerprint + ".properties");
         if (!Files.exists(file)) return new Lookup(Status.MISS, null);
         Properties properties = new Properties();
@@ -51,39 +51,39 @@ public final class LocalCache {
         return new Lookup(Status.HIT, new Entry(fingerprint, Map.copyOf(outputs), Map.copyOf(modes)));
     }
 
-    public void restore(Manifest manifest, Target target, Entry entry) throws ForgeException {
+    public void restore(Manifest manifest, Target target, Entry entry) throws CrucibleException {
         for (var item : entry.outputs().entrySet()) {
             Path output = resolve(manifest, item.getKey());
-            if (!Files.isRegularFile(root.resolve("blobs").resolve(item.getValue()))) throw new ForgeException("cache blob missing");
+            if (!Files.isRegularFile(root.resolve("blobs").resolve(item.getValue()))) throw new CrucibleException("cache blob missing");
             try {
                 Files.createDirectories(output.toAbsolutePath().getParent());
                 Files.copy(root.resolve("blobs").resolve(item.getValue()), output, StandardCopyOption.REPLACE_EXISTING);
                 applyMode(output, entry.modes().get(item.getKey()));
-            } catch (IOException e) { throw new ForgeException("cannot restore " + output, e); }
+            } catch (IOException e) { throw new CrucibleException("cannot restore " + output, e); }
         }
     }
 
     /** Restores the recorded POSIX permission bits; a copy alone always yields the default mode. */
-    private static void applyMode(Path output, String mode) throws ForgeException {
+    private static void applyMode(Path output, String mode) throws CrucibleException {
         if (mode == null || mode.equals(NO_MODE)) return;
         try {
             Files.setPosixFilePermissions(output, PosixFilePermissions.fromString(mode));
         } catch (UnsupportedOperationException e) {
             // The recording filesystem supported POSIX modes but this one does
             // not; nothing meaningful can be restored, so leave the copy alone.
-        } catch (IOException e) { throw new ForgeException("cannot restore permissions of " + output, e); }
+        } catch (IOException e) { throw new CrucibleException("cannot restore permissions of " + output, e); }
     }
 
     /** Renders POSIX bits as {@code rwxr-xr-x}, or {@link #NO_MODE} when unavailable. */
-    private static String readMode(Path output) throws ForgeException {
+    private static String readMode(Path output) throws CrucibleException {
         try {
             return PosixFilePermissions.toString(Files.getPosixFilePermissions(output));
         } catch (UnsupportedOperationException e) {
             return NO_MODE;
-        } catch (IOException e) { throw new ForgeException("cannot read permissions of " + output, e); }
+        } catch (IOException e) { throw new CrucibleException("cannot read permissions of " + output, e); }
     }
 
-    public void publish(Manifest manifest, Target target, String fingerprint) throws ForgeException {
+    public void publish(Manifest manifest, Target target, String fingerprint) throws CrucibleException {
         Properties properties = new Properties();
         properties.setProperty("fingerprint", fingerprint);
         properties.setProperty("format", FORMAT);
@@ -99,7 +99,7 @@ public final class LocalCache {
                     Path temporary = root.resolve("blobs").resolve(hash + ".tmp-" + UUID.randomUUID());
                     try {
                         Files.copy(output, temporary);
-                        if (!Hashing.file(temporary).sha256().equals(hash)) throw new ForgeException("cache copy failed integrity check");
+                        if (!Hashing.file(temporary).sha256().equals(hash)) throw new CrucibleException("cache copy failed integrity check");
                         // Parallel workers may publish the same content hash at once.
                         Files.move(temporary, blob, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
                     } finally { Files.deleteIfExists(temporary); }
@@ -109,20 +109,20 @@ public final class LocalCache {
                 // The blob is shared with any identical content, so a mode that
                 // lived on the blob would leak between outputs. Record it per entry.
                 properties.setProperty("mode." + declared, readMode(output));
-            } catch (IOException e) { throw new ForgeException("cannot cache output " + output, e); }
+            } catch (IOException e) { throw new CrucibleException("cannot cache output " + output, e); }
         }
         try {
             Files.createDirectories(root);
             Path temporary = root.resolve(fingerprint + ".tmp-" + UUID.randomUUID());
-            try (Writer writer = Files.newBufferedWriter(temporary, StandardCharsets.UTF_8)) { properties.store(writer, "Forge successful output record"); }
+            try (Writer writer = Files.newBufferedWriter(temporary, StandardCharsets.UTF_8)) { properties.store(writer, "Crucible successful output record"); }
             Files.move(temporary, root.resolve(fingerprint + ".properties"),
                     StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-        } catch (IOException e) { throw new ForgeException("cannot publish cache entry", e); }
+        } catch (IOException e) { throw new CrucibleException("cannot publish cache entry", e); }
     }
 
-    private Path resolve(Manifest manifest, String declared) throws ForgeException {
+    private Path resolve(Manifest manifest, String declared) throws CrucibleException {
         Path path = manifest.projectRoot().resolve(declared).normalize();
-        if (!path.startsWith(manifest.projectRoot())) throw new ForgeException("output escapes project: " + declared);
+        if (!path.startsWith(manifest.projectRoot())) throw new CrucibleException("output escapes project: " + declared);
         return path;
     }
 }

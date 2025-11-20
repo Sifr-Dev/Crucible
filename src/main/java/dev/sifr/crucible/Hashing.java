@@ -1,4 +1,4 @@
-package dev.sifr.forge;
+package dev.sifr.crucible;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -48,7 +48,7 @@ public final class Hashing {
         return HexFormat.of().formatHex(bytes);
     }
 
-    public static FileDigest file(Path path, String displayPath) throws ForgeException {
+    public static FileDigest file(Path path, String displayPath) throws CrucibleException {
         MessageDigest digest = sha256();
         long size = 0;
         try (InputStream input = Files.newInputStream(path)) {
@@ -61,18 +61,18 @@ public final class Hashing {
                 }
             }
         } catch (IOException e) {
-            throw new ForgeException("cannot read file " + path + ": " + e.getMessage(), e);
+            throw new CrucibleException("cannot read file " + path + ": " + e.getMessage(), e);
         }
         return new FileDigest(displayPath, size, hex(digest.digest()));
     }
 
-    public static FileDigest file(Path path) throws ForgeException {
+    public static FileDigest file(Path path) throws CrucibleException {
         return file(path, path.toString());
     }
 
-    public static void requireRegularFile(Path path, String label) throws ForgeException {
+    public static void requireRegularFile(Path path, String label) throws CrucibleException {
         if (Files.isSymbolicLink(path) || !Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)) {
-            throw new ForgeException(label + " must be a regular file, not a symlink or special file: " + path);
+            throw new CrucibleException(label + " must be a regular file, not a symlink or special file: " + path);
         }
     }
 
