@@ -1,9 +1,9 @@
-package dev.sifr.forge;
+package dev.sifr.crucible;
 
 import java.nio.file.*;
 import java.util.*;
 
-/** sifr-forge command line; direct arguments never invoke a shell. */
+/** sifr-crucible command line; direct arguments never invoke a shell. */
 public final class Main {
     private Main() {}
     public static void main(String[] args) { System.exit(run(args)); }
@@ -42,18 +42,18 @@ public final class Main {
                     }
                 }
                 case "run" -> {
-                    var results = new ForgeRunner(new ProcessExecutor(), jobs).run(plan, targets, jobs);
+                    var results = new CrucibleRunner(new ProcessExecutor(), jobs).run(plan, targets, jobs);
                     boolean failed = false;
                     for (var result : results) {
                         System.out.printf("%s %s %s%n", result.id(), result.status(), result.detail());
-                        if (result.status() == ForgeRunner.Status.FAILED || result.status() == ForgeRunner.Status.TIMEOUT || result.status() == ForgeRunner.Status.SKIPPED) failed = true;
+                        if (result.status() == CrucibleRunner.Status.FAILED || result.status() == CrucibleRunner.Status.TIMEOUT || result.status() == CrucibleRunner.Status.SKIPPED) failed = true;
                     }
                     return failed ? 1 : 0;
                 }
                 default -> { usage(); return 2; }
             }
             return 0;
-        } catch (ForgeException | IllegalArgumentException e) { System.err.println("sifr-forge: " + e.getMessage()); return 2; }
+        } catch (CrucibleException | IllegalArgumentException e) { System.err.println("sifr-crucible: " + e.getMessage()); return 2; }
     }
     private static int parseJobs(String text) {
         try {
@@ -64,6 +64,6 @@ public final class Main {
     }
 
     private static void usage() {
-        System.out.println("usage: sifr-forge plan|run|graph|why MANIFEST [TARGET ...] [--jobs N]");
+        System.out.println("usage: sifr-crucible plan|run|graph|why MANIFEST [TARGET ...] [--jobs N]");
     }
 }

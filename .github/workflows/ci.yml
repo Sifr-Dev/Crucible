@@ -20,7 +20,7 @@ jobs:
           java-version: ${{ matrix.java }}
           cache: maven
       - run: mvn --batch-mode --no-transfer-progress clean verify
-      - run: java -jar target/sifr-forge.jar plan examples/exec/forge.json
-      - run: java -jar target/sifr-forge.jar run examples/exec/forge.json
-      - run: java -jar target/sifr-forge.jar run examples/exec/forge.json | tee "$RUNNER_TEMP/second.log"
+      - run: java -jar target/sifr-crucible.jar plan examples/exec/crucible.json
+      - run: java -jar target/sifr-crucible.jar run examples/exec/crucible.json
+      - run: java -jar target/sifr-crucible.jar run examples/exec/crucible.json | tee "$RUNNER_TEMP/second.log"
       - run: grep CACHE_HIT "$RUNNER_TEMP/second.log"

@@ -1,4 +1,4 @@
-package dev.sifr.forge;
+package dev.sifr.crucible;
 
 import java.util.*;
 import java.util.concurrent.*;
@@ -17,27 +17,27 @@ import java.util.concurrent.*;
  * a platform thread because the work is dominated by process supervision and
  * blocking stream drains.
  */
-public final class ForgeRunner {
+public final class CrucibleRunner {
     public enum Status { SUCCEEDED, CACHE_HIT, FAILED, TIMEOUT, SKIPPED }
     public record Result(String id, Status status, String fingerprint, int exitCode, String detail) {}
 
     private final ProcessExecutor executor;
     private final int jobs;
 
-    public ForgeRunner(ProcessExecutor executor) { this(executor, 1); }
+    public CrucibleRunner(ProcessExecutor executor) { this(executor, 1); }
 
-    public ForgeRunner(ProcessExecutor executor, int jobs) {
+    public CrucibleRunner(ProcessExecutor executor, int jobs) {
         if (jobs < 1) throw new IllegalArgumentException("jobs must be >= 1");
         this.executor = executor;
         this.jobs = jobs;
     }
 
     /** Sequential execution; equivalent to {@code run(plan, requested, 1)}. */
-    public List<Result> run(BuildPlan plan, List<String> requested) throws ForgeException {
+    public List<Result> run(BuildPlan plan, List<String> requested) throws CrucibleException {
         return run(plan, requested, jobs);
     }
 
-    public List<Result> run(BuildPlan plan, List<String> requested, int parallelism) throws ForgeException {
+    public List<Result> run(BuildPlan plan, List<String> requested, int parallelism) throws CrucibleException {
         if (parallelism < 1) throw new IllegalArgumentException("parallelism must be >= 1");
         List<Target> order = plan.selection(requested);
         Map<String, Result> completed = new HashMap<>();
@@ -60,7 +60,7 @@ public final class ForgeRunner {
         remaining.forEach((id, degree) -> { if (degree == 0) ready.add(id); });
 
         ExecutorService pool = Executors.newFixedThreadPool(parallelism, runnable -> {
-            Thread thread = new Thread(runnable, "forge-worker");
+            Thread thread = new Thread(runnable, "crucible-worker");
             thread.setDaemon(true);
             return thread;
         });
@@ -90,11 +90,11 @@ public final class ForgeRunner {
                     result = completion.take().get();
                 } catch (InterruptedException interrupted) {
                     Thread.currentThread().interrupt();
-                    throw new ForgeException("interrupted while waiting for a target");
+                    throw new CrucibleException("interrupted while waiting for a target");
                 } catch (ExecutionException failure) {
                     Throwable cause = failure.getCause();
-                    throw cause instanceof ForgeException forge ? forge
-                            : new ForgeException("target execution failed: " + cause, cause);
+                    throw cause instanceof CrucibleException local ? local
+                            : new CrucibleException("target execution failed: " + cause, cause);
                 }
                 inFlight--;
                 completed.put(result.id(), result);
@@ -127,7 +127,7 @@ public final class ForgeRunner {
     }
 
     /**
-     * Runs one target in isolation. A {@link ForgeException} here is a
+     * Runs one target in isolation. A {@link CrucibleException} here is a
      * target-local failure (unspawnable executable, missing declared input,
      * unusable output path) and must not abort the build: it becomes a
      * {@code FAILED} result so dependents are skipped and unrelated targets in
@@ -135,7 +135,7 @@ public final class ForgeRunner {
      * interrupted) still aborts. An unexpected runtime exception is an engine
      * defect and still aborts.
      */
-    private Result executeOne(BuildPlan plan, Target target) throws ForgeException {
+    private Result executeOne(BuildPlan plan, Target target) throws CrucibleException {
         String fingerprint = null;
         try {
             var calculator = new FingerprintCalculator(plan.manifest());
@@ -156,7 +156,7 @@ public final class ForgeRunner {
             }
             cache.publish(plan.manifest(), target, fingerprint);
             return new Result(target.id(), Status.SUCCEEDED, fingerprint, 0, execution.stdout());
-        } catch (ForgeException failure) {
+        } catch (CrucibleException failure) {
             // Cancellation is not a target failure: it must stop the build.
             if (Thread.currentThread().isInterrupted()) throw failure;
             String detail = failure.getMessage() == null ? "target failed" : failure.getMessage();

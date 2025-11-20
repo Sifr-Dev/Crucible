@@ -1,4 +1,4 @@
-package dev.sifr.forge;
+package dev.sifr.crucible;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -15,7 +15,7 @@ public final class Dag {
     private Dag() {
     }
 
-    public static List<Target> topologicalOrder(Manifest manifest) throws ForgeException {
+    public static List<Target> topologicalOrder(Manifest manifest) throws CrucibleException {
         Map<String, List<String>> dependents = dependents(manifest);
         Map<String, Integer> indegree = new TreeMap<>();
         for (Target target : manifest.orderedTargets()) {
@@ -45,18 +45,18 @@ public final class Dag {
                     cyclic.add(id);
                 }
             });
-            throw new ForgeException("dependency cycle detected involving: " + String.join(", ", cyclic));
+            throw new CrucibleException("dependency cycle detected involving: " + String.join(", ", cyclic));
         }
         return List.copyOf(result);
     }
 
-    public static Map<String, List<String>> dependents(Manifest manifest) throws ForgeException {
+    public static Map<String, List<String>> dependents(Manifest manifest) throws CrucibleException {
         var result = new TreeMap<String, List<String>>();
         manifest.targets().keySet().forEach(id -> result.put(id, new ArrayList<>()));
         for (Target target : manifest.orderedTargets()) {
             for (String dependency : target.dependsOn()) {
                 if (!manifest.targets().containsKey(dependency)) {
-                    throw new ForgeException("target " + target.id() + ": missing dependency '" + dependency + "'");
+                    throw new CrucibleException("target " + target.id() + ": missing dependency '" + dependency + "'");
                 }
                 result.get(dependency).add(target.id());
             }
@@ -67,7 +67,7 @@ public final class Dag {
     }
 
     /** Returns the requested targets and all transitive dependencies in global topological order. */
-    public static List<Target> select(BuildPlan plan, List<String> requested) throws ForgeException {
+    public static List<Target> select(BuildPlan plan, List<String> requested) throws CrucibleException {
         Set<String> included = new LinkedHashSet<>();
         if (requested.isEmpty()) {
             included.addAll(plan.manifest().targets().keySet());
@@ -75,7 +75,7 @@ public final class Dag {
             var pending = new ArrayDeque<String>();
             for (String id : requested) {
                 if (!plan.manifest().targets().containsKey(id)) {
-                    throw new ForgeException("unknown target '" + id + "'");
+                    throw new CrucibleException("unknown target '" + id + "'");
                 }
                 pending.add(id);
             }

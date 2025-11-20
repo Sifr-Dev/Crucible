@@ -1,4 +1,4 @@
-package dev.sifr.forge;
+package dev.sifr.crucible;
 
 import java.util.List;
 import java.util.Map;
@@ -10,11 +10,11 @@ public record BuildPlan(Manifest manifest, List<Target> order, Map<String, List<
         dependents = Map.copyOf(dependents);
     }
 
-    public static BuildPlan create(Manifest manifest) throws ForgeException {
+    public static BuildPlan create(Manifest manifest) throws CrucibleException {
         return new BuildPlan(manifest, Dag.topologicalOrder(manifest), Dag.dependents(manifest));
     }
 
-    public List<Target> selection(List<String> requested) throws ForgeException {
+    public List<Target> selection(List<String> requested) throws CrucibleException {
         return Dag.select(this, requested);
     }
 }

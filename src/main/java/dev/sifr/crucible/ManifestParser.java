@@ -1,4 +1,4 @@
-package dev.sifr.forge;
+package dev.sifr.crucible;
 
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -25,26 +25,26 @@ public final class ManifestParser {
     private ManifestParser() {
     }
 
-    public static Manifest parse(Path path) throws ForgeException {
+    public static Manifest parse(Path path) throws CrucibleException {
         Path absolute = path.toAbsolutePath().normalize();
         String source;
         try {
             source = Files.readString(absolute, StandardCharsets.UTF_8);
         } catch (IOException e) {
-            throw new ForgeException("cannot read manifest " + absolute + ": " + e.getMessage(), e);
+            throw new CrucibleException("cannot read manifest " + absolute + ": " + e.getMessage(), e);
         }
         return parse(source, absolute.getParent());
     }
 
-    public static Manifest parse(String source, Path root) throws ForgeException {
+    public static Manifest parse(String source, Path root) throws CrucibleException {
         Object value = Json.parse(source);
         Map<String, Object> object = object(value, "manifest");
         fields(object, ROOT_FIELDS, "manifest");
         if (!object.containsKey("version") || !object.containsKey("targets")) {
-            throw new ForgeException("manifest requires version and targets");
+            throw new CrucibleException("manifest requires version and targets");
         }
         if (!object.get("version").equals(BigDecimal.ONE)) {
-            throw new ForgeException("manifest.version must be the number 1");
+            throw new CrucibleException("manifest.version must be the number 1");
         }
         List<Object> rawTargets = array(object.get("targets"), "manifest.targets");
         var targets = new LinkedHashMap<String, Target>();
@@ -58,7 +58,7 @@ public final class ManifestParser {
             try {
                 String adapter = string(raw.get("adapter"), label + ".adapter");
                 if (!ADAPTERS.contains(adapter)) {
-                    throw new ForgeException(label + ": unsupported adapter '" + adapter + "'");
+                    throw new CrucibleException(label + ": unsupported adapter '" + adapter + "'");
                 }
                 List<String> argv = strings(raw.get("argv"), label + ".argv");
                 Path cwd = path(raw.containsKey("cwd") ? string(raw.get("cwd"), label + ".cwd") : ".");
@@ -75,20 +75,20 @@ public final class ManifestParser {
                 }
                 Target target = new Target(id, adapter, argv, cwd, dependsOn, inputs, outputs, timeout, env, allowlist);
                 if (targets.putIfAbsent(id, target) != null) {
-                    throw new ForgeException("duplicate target id: " + id);
+                    throw new CrucibleException("duplicate target id: " + id);
                 }
             } catch (IllegalArgumentException e) {
-                throw new ForgeException(label + ": " + e.getMessage(), e);
+                throw new CrucibleException(label + ": " + e.getMessage(), e);
             }
         }
         try {
             return new Manifest(root, targets);
         } catch (IllegalArgumentException e) {
-            throw new ForgeException(e.getMessage(), e);
+            throw new CrucibleException(e.getMessage(), e);
         }
     }
 
-    private static List<Path> paths(Map<String, Object> raw, String field, String label) throws ForgeException {
+    private static List<Path> paths(Map<String, Object> raw, String field, String label) throws CrucibleException {
         if (!raw.containsKey(field)) {
             return List.of();
         }
@@ -99,15 +99,15 @@ public final class ManifestParser {
         return result;
     }
 
-    private static Duration duration(String text, String label) throws ForgeException {
+    private static Duration duration(String text, String label) throws CrucibleException {
         if (text.length() < 2 || !text.endsWith("s")) {
-            throw new ForgeException(label + ": timeout must be seconds with an 's' suffix (for example '30s')");
+            throw new CrucibleException(label + ": timeout must be seconds with an 's' suffix (for example '30s')");
         }
         try {
             long seconds = Long.parseLong(text.substring(0, text.length() - 1));
             return Duration.ofSeconds(seconds);
         } catch (NumberFormatException | ArithmeticException e) {
-            throw new ForgeException(label + ": invalid timeout '" + text + "'");
+            throw new CrucibleException(label + ": invalid timeout '" + text + "'");
         }
     }
 
@@ -120,7 +120,7 @@ public final class ManifestParser {
     }
 
     @SuppressWarnings("unchecked")
-    private static Map<String, String> environment(Object value, String label) throws ForgeException {
+    private static Map<String, String> environment(Object value, String label) throws CrucibleException {
         Map<String, Object> map = object(value, label);
         var result = new LinkedHashMap<String, String>();
         for (var entry : map.entrySet()) {
@@ -130,28 +130,28 @@ public final class ManifestParser {
     }
 
     @SuppressWarnings("unchecked")
-    private static Map<String, Object> object(Object value, String label) throws ForgeException {
+    private static Map<String, Object> object(Object value, String label) throws CrucibleException {
         if (!(value instanceof Map<?, ?>)) {
-            throw new ForgeException(label + " must be an object");
+            throw new CrucibleException(label + " must be an object");
         }
         return (Map<String, Object>) value;
     }
 
-    private static List<Object> array(Object value, String label) throws ForgeException {
+    private static List<Object> array(Object value, String label) throws CrucibleException {
         if (!(value instanceof List<?> list)) {
-            throw new ForgeException(label + " must be an array");
+            throw new CrucibleException(label + " must be an array");
         }
         return new ArrayList<>(list);
     }
 
-    private static String string(Object value, String label) throws ForgeException {
+    private static String string(Object value, String label) throws CrucibleException {
         if (!(value instanceof String string)) {
-            throw new ForgeException(label + " must be a string");
+            throw new CrucibleException(label + " must be a string");
         }
         return string;
     }
 
-    private static List<String> strings(Object value, String label) throws ForgeException {
+    private static List<String> strings(Object value, String label) throws CrucibleException {
         List<Object> array = array(value, label);
         var result = new ArrayList<String>();
         for (int i = 0; i < array.size(); i++) {
@@ -160,18 +160,18 @@ public final class ManifestParser {
         return List.copyOf(result);
     }
 
-    private static void fields(Map<String, Object> map, Set<String> allowed, String label) throws ForgeException {
+    private static void fields(Map<String, Object> map, Set<String> allowed, String label) throws CrucibleException {
         for (String key : map.keySet()) {
             if (!allowed.contains(key)) {
-                throw new ForgeException(label + ": unknown field '" + key + "'");
+                throw new CrucibleException(label + ": unknown field '" + key + "'");
             }
         }
     }
 
-    private static void require(Map<String, Object> map, String label, String... fields) throws ForgeException {
+    private static void require(Map<String, Object> map, String label, String... fields) throws CrucibleException {
         for (String field : fields) {
             if (!map.containsKey(field)) {
-                throw new ForgeException(label + ": required field '" + field + "' is missing");
+                throw new CrucibleException(label + ": required field '" + field + "' is missing");
             }
         }
     }

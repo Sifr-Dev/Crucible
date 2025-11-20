@@ -1,11 +1,11 @@
-package dev.sifr.forge;
+package dev.sifr.crucible;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
 /**
- * Coarse command builders. Forge invokes the named installed tool; it does not emulate any tool's semantics.
+ * Coarse command builders. Crucible invokes the named installed tool; it does not emulate any tool's semantics.
  * Manifest argv excludes the tool executable and, where appropriate, the fixed build subcommand.
  */
 public final class Adapters {

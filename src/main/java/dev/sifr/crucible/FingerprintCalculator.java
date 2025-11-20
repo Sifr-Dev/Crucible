@@ -1,4 +1,4 @@
-package dev.sifr.forge;
+package dev.sifr.crucible;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -16,7 +16,7 @@ import java.util.stream.Stream;
 
 /** Computes a Merkle DAG: a target hash covers its recipe, input contents and dependency hashes. */
 public final class FingerprintCalculator {
-    public static final String DOMAIN = "sifr-forge.target.v1";
+    public static final String DOMAIN = "sifr-crucible.target.v1";
     private final Manifest manifest;
     private final Map<String, Explanation> explanations = new HashMap<>();
 
@@ -24,18 +24,18 @@ public final class FingerprintCalculator {
         this.manifest = manifest;
     }
 
-    public String fingerprint(String id) throws ForgeException {
+    public String fingerprint(String id) throws CrucibleException {
         return explain(id).fingerprint();
     }
 
-    public Explanation explain(String id) throws ForgeException {
+    public Explanation explain(String id) throws CrucibleException {
         Explanation known = explanations.get(id);
         if (known != null) {
             return known;
         }
         Target target = manifest.targets().get(id);
         if (target == null) {
-            throw new ForgeException("unknown target '" + id + "'");
+            throw new CrucibleException("unknown target '" + id + "'");
         }
         var dependencies = new TreeMap<String, String>();
         for (String dependency : target.dependsOn()) {
@@ -87,9 +87,9 @@ public final class FingerprintCalculator {
     }
 
     private void hashPath(Path absolute, Path declared, String display, MessageDigest tree,
-                          List<Hashing.FileDigest> snapshots) throws ForgeException {
+                          List<Hashing.FileDigest> snapshots) throws CrucibleException {
         if (Files.isSymbolicLink(absolute)) {
-            throw new ForgeException("symbolic links are not supported in declared inputs: " + absolute);
+            throw new CrucibleException("symbolic links are not supported in declared inputs: " + absolute);
         }
         if (Files.isDirectory(absolute, LinkOption.NOFOLLOW_LINKS)) {
             Hashing.field(tree, DOMAIN + ".input.directory", normalize(display));
@@ -97,7 +97,7 @@ public final class FingerprintCalculator {
             try (Stream<Path> stream = Files.list(absolute)) {
                 children = stream.sorted(Comparator.comparing(path -> path.getFileName().toString())).toList();
             } catch (IOException e) {
-                throw new ForgeException("cannot list input directory " + absolute + ": " + e.getMessage(), e);
+                throw new CrucibleException("cannot list input directory " + absolute + ": " + e.getMessage(), e);
             }
             for (Path child : children) {
                 String childDisplay = display.isEmpty() || display.equals(".")
@@ -111,14 +111,14 @@ public final class FingerprintCalculator {
             Hashing.field(tree, DOMAIN + ".input.file.sha256", snapshot.sha256());
             snapshots.add(snapshot);
         } else {
-            throw new ForgeException("declared input does not exist or is not a regular file/directory: " + absolute);
+            throw new CrucibleException("declared input does not exist or is not a regular file/directory: " + absolute);
         }
     }
 
-    private Path resolve(Path path) throws ForgeException {
+    private Path resolve(Path path) throws CrucibleException {
         Path resolved = manifest.projectRoot().resolve(path).normalize();
         if (!resolved.startsWith(manifest.projectRoot())) {
-            throw new ForgeException("path escapes the project: " + path);
+            throw new CrucibleException("path escapes the project: " + path);
         }
         return resolved;
     }

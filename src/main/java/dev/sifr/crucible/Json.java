@@ -1,4 +1,4 @@
-package dev.sifr.forge;
+package dev.sifr.crucible;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -11,9 +11,9 @@ public final class Json {
     private Json() {
     }
 
-    public static Object parse(String text) throws ForgeException {
+    public static Object parse(String text) throws CrucibleException {
         if (text == null || text.indexOf('\0') >= 0) {
-            throw new ForgeException("JSON: input must not contain NUL");
+            throw new CrucibleException("JSON: input must not contain NUL");
         }
         var parser = new Parser(text);
         parser.space();
@@ -115,7 +115,7 @@ public final class Json {
             }
         }
 
-        private Object value(int depth) throws ForgeException {
+        private Object value(int depth) throws CrucibleException {
             if (depth > 100) {
                 throw error("nesting exceeds 100 levels");
             }
@@ -139,7 +139,7 @@ public final class Json {
             };
         }
 
-        private Map<String, Object> object(int depth) throws ForgeException {
+        private Map<String, Object> object(int depth) throws CrucibleException {
             at++;
             space();
             var result = new LinkedHashMap<String, Object>();
@@ -167,7 +167,7 @@ public final class Json {
             }
         }
 
-        private List<Object> array(int depth) throws ForgeException {
+        private List<Object> array(int depth) throws CrucibleException {
             at++;
             space();
             var result = new ArrayList<Object>();
@@ -185,7 +185,7 @@ public final class Json {
             }
         }
 
-        private String string() throws ForgeException {
+        private String string() throws CrucibleException {
             expect('"');
             var out = new StringBuilder();
             while (!end()) {
@@ -225,7 +225,7 @@ public final class Json {
             throw error("unterminated string");
         }
 
-        private void unicode(StringBuilder out) throws ForgeException {
+        private void unicode(StringBuilder out) throws CrucibleException {
             char c = unicodeCodeUnit();
             if (Character.isHighSurrogate(c)) {
                 if (at + 6 > text.length() || text.charAt(at) != '\\' || text.charAt(at + 1) != 'u') {
@@ -244,7 +244,7 @@ public final class Json {
             }
         }
 
-        private char unicodeCodeUnit() throws ForgeException {
+        private char unicodeCodeUnit() throws CrucibleException {
             if (at + 4 > text.length()) {
                 throw error("incomplete Unicode escape");
             }
@@ -259,7 +259,7 @@ public final class Json {
             return (char) value;
         }
 
-        private BigDecimal number() throws ForgeException {
+        private BigDecimal number() throws CrucibleException {
             int start = at;
             take('-');
             if (take('0')) {
@@ -286,7 +286,7 @@ public final class Json {
             }
         }
 
-        private void digits(boolean requireOne) throws ForgeException {
+        private void digits(boolean requireOne) throws CrucibleException {
             int start = at;
             while (!end() && text.charAt(at) >= '0' && text.charAt(at) <= '9') {
                 at++;
@@ -296,7 +296,7 @@ public final class Json {
             }
         }
 
-        private Object literal(String token, Object value) throws ForgeException {
+        private Object literal(String token, Object value) throws CrucibleException {
             if (!text.startsWith(token, at)) {
                 throw error("invalid literal");
             }
@@ -312,13 +312,13 @@ public final class Json {
             return false;
         }
 
-        private void expect(char c) throws ForgeException {
+        private void expect(char c) throws CrucibleException {
             if (!take(c)) {
                 throw error("expected '" + c + "'");
             }
         }
 
-        private ForgeException error(String message) {
+        private CrucibleException error(String message) {
             int line = 1;
             int column = 1;
             for (int i = 0; i < at && i < text.length(); i++) {
@@ -329,7 +329,7 @@ public final class Json {
                     column++;
                 }
             }
-            return new ForgeException("JSON at line " + line + ", column " + column + ": " + message);
+            return new CrucibleException("JSON at line " + line + ", column " + column + ": " + message);
         }
     }
 }
