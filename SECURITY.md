@@ -1,6 +1,6 @@
 # Security boundaries
 
-Forge executes manifests as the invoking user. Child processes inherit the explicitly allowlisted environment but retain ordinary filesystem and network privileges. There is no sandbox, namespace isolation, syscall policy or privilege separation. Only run trusted manifests.
+Crucible executes manifests as the invoking user. Child processes inherit the explicitly allowlisted environment but retain ordinary filesystem and network privileges. There is no sandbox, namespace isolation, syscall policy or privilege separation. Only run trusted manifests.
 
 Inputs cannot use absolute paths, `..` escapes or symbolic links. Commands are argv arrays, not interpolated shell strings; an explicit `/bin/sh -c` in a manifest intentionally gives that manifest shell semantics. Output capture is bounded, but an action can write elsewhere under the user's permissions.
 
