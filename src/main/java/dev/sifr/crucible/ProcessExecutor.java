@@ -1,4 +1,4 @@
-package dev.sifr.forge;
+package dev.sifr.crucible;
 
 import java.io.*;
 import java.nio.charset.StandardCharsets;
@@ -12,11 +12,11 @@ public final class ProcessExecutor {
     public record Result(int exitCode, boolean timedOut, String stdout, String stderr, Duration elapsed) {}
     private static final int MAX_CAPTURE = 1024 * 1024;
 
-    public Result run(Manifest manifest, Target target) throws ForgeException {
+    public Result run(Manifest manifest, Target target) throws CrucibleException {
         Command command = Adapters.build(target);
         ProcessBuilder builder = new ProcessBuilder(command.argv());
         Path cwd = manifest.projectRoot().resolve(target.cwd()).normalize();
-        if (!cwd.startsWith(manifest.projectRoot()) || !Files.isDirectory(cwd)) throw new ForgeException("invalid working directory " + cwd);
+        if (!cwd.startsWith(manifest.projectRoot()) || !Files.isDirectory(cwd)) throw new CrucibleException("invalid working directory " + cwd);
         builder.directory(cwd.toFile());
         builder.environment().clear();
         var allowlist = new java.util.TreeSet<>(target.envAllowlist());
@@ -48,14 +48,14 @@ public final class ProcessExecutor {
                 drain.shutdownNow();
             }
         } catch (IOException e) {
-            throw new ForgeException("cannot execute " + String.join(" ", command.argv()) + ": " + e.getMessage(), e);
+            throw new CrucibleException("cannot execute " + String.join(" ", command.argv()) + ": " + e.getMessage(), e);
         } catch (InterruptedException e) {
             terminate(process);
             Thread.currentThread().interrupt();
-            throw new ForgeException("interrupted while executing " + target.id(), e);
+            throw new CrucibleException("interrupted while executing " + target.id(), e);
         } catch (ExecutionException | TimeoutException e) {
             terminate(process);
-            throw new ForgeException("cannot drain process output for " + target.id(), e);
+            throw new CrucibleException("cannot drain process output for " + target.id(), e);
         }
     }
 

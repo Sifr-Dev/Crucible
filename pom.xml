@@ -4,11 +4,11 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
   <groupId>dev.sifr</groupId>
-  <artifactId>sifr-forge</artifactId>
+  <artifactId>sifr-crucible</artifactId>
   <version>0.1.0</version>
   <name>Crucible</name>
   <description>Local, deterministic polyglot build orchestration.</description>
-  <url>https://github.com/Sifr-Dev/Forge</url>
+  <url>https://github.com/Sifr-Dev/Crucible</url>
   <licenses>
     <license><name>MIT</name><url>https://opensource.org/license/mit</url></license>
   </licenses>
@@ -27,7 +27,7 @@
     </dependency>
   </dependencies>
   <build>
-    <finalName>sifr-forge</finalName>
+    <finalName>sifr-crucible</finalName>
     <plugins>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
@@ -50,7 +50,7 @@
         <artifactId>maven-jar-plugin</artifactId>
         <version>3.4.2</version>
         <configuration>
-          <archive><manifest><mainClass>dev.sifr.forge.Main</mainClass></manifest></archive>
+          <archive><manifest><mainClass>dev.sifr.crucible.Main</mainClass></manifest></archive>
         </configuration>
       </plugin>
     </plugins>
