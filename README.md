@@ -7,6 +7,10 @@
 [![CI](https://github.com/Sifr-Dev/Crucible/actions/workflows/ci.yml/badge.svg)](https://github.com/Sifr-Dev/Crucible/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/LICENSE-MIT-2ea043?style=for-the-badge&labelColor=1b1f27)](LICENSE)
 
+<img src="assets/negative-mark.svg" alt="Negative" width="56" height="56">
+
+**English** · [العربية](README.ar.md)
+
 ## What it is
 
 Crucible is a Java 25 CLI that executes a declared target graph and invokes the
@@ -147,6 +151,11 @@ correctness claims proven by the tests above, not throughput measurements.
 - Verified Gradle adapter and additional toolchain coverage.
 - Closed-world toolchain dependency inference.
 - Cross-machine reproducible environment descriptions.
+
+## Documentation languages
+
+- English: this file
+- Arabic: [README.ar.md](README.ar.md), [docs/ar/ENGINEERING.md](docs/ar/ENGINEERING.md)
 
 ## License
 
