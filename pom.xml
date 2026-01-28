@@ -10,8 +10,24 @@
   <description>Local, deterministic polyglot build orchestration.</description>
   <url>https://github.com/Sifr-Dev/Crucible</url>
   <licenses>
-    <license><name>MIT</name><url>https://opensource.org/license/mit</url></license>
+    <license>
+      <name>MIT</name>
+      <url>https://opensource.org/license/mit</url>
+      <distribution>repo</distribution>
+    </license>
   </licenses>
+  <developers>
+    <developer>
+      <name>Mohamed Salahy</name>
+      <url>https://github.com/mohamedsalahi</url>
+    </developer>
+  </developers>
+  <scm>
+    <connection>scm:git:https://github.com/Sifr-Dev/Crucible.git</connection>
+    <developerConnection>scm:git:ssh://git@github.com/Sifr-Dev/Crucible.git</developerConnection>
+    <url>https://github.com/Sifr-Dev/Crucible</url>
+    <tag>HEAD</tag>
+  </scm>
   <properties>
     <maven.compiler.release>25</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
