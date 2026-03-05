@@ -421,8 +421,8 @@ mvn --batch-mode clean verify
 
 ## لغات التوثيق
 
-- الإنجليزية: هذا الملف
-- العربية: [README.ar.md](README.ar.md)، [docs/ar/ENGINEERING.md](docs/ar/ENGINEERING.md)
+- العربية: هذا الملف
+- الإنجليزية: [README.md](README.md)، [docs/ENGINEERING.md](docs/ENGINEERING.md)
 
 ## الترخيص
 
