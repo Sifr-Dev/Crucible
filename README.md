@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/mark.svg" width="120" alt="Crucible"></p>
+
 # Crucible
 
 **Deterministic local build orchestration for polyglot projects, without replacing the toolchains.**
@@ -11,146 +13,124 @@
 
 ## What it is
 
-Crucible is a Java 25 CLI that executes a declared target graph and invokes the
-real installed compilers and build tools. A target declares its recipe, working
-directory, inputs, outputs, environment allowlist, timeout and dependencies.
-Crucible fingerprints that declaration, schedules independent targets in
-parallel, and restores only successful outputs whose fingerprint still matches.
+Crucible is a Java 25 command line tool for repositories that already build
+with real toolchains and want the ordering, parallelism and cache decisions in
+one declared place. A target names its recipe, working directory, inputs,
+outputs, environment allowlist, timeout and dependencies. Crucible fingerprints
+that declaration, schedules independent targets in parallel, invokes the
+installed compilers and build tools, and restores only successful outputs whose
+fingerprint still matches.
 
-Adapters exist for cmake, ninja, cargo, zig, go, gradle, maven, dotnet, uv, node,
-dart and arbitrary argv. Ten of the eleven tool adapters have been verified end
-to end against the real toolchain, cold build plus warm cache hit. The Gradle
-adapter is unverified because a distribution Gradle differs from a project
-wrapper.
+It is for polyglot projects where a Makefile or a pile of shell scripts has
+become the only description of the build. The graph stays explicit, the tools
+stay the ones the project already uses, and a second run is a cache decision
+rather than a guess.
 
-Requirements: JDK 25+ and Maven 3.10+.
+There are adapters for cmake, ninja, cargo, zig, go, gradle, maven, dotnet, uv,
+node, dart and arbitrary argv. Ten of the eleven tool adapters are verified end
+to end against the real toolchain, cold build plus warm cache hit. Gradle is the
+exception: the adapter invokes `gradle` from `PATH`, and a project that pins a
+wrapper version is better expressed as an `exec` target that runs `./gradlew`.
 
-## Install
+Requirements: JDK 25 or newer. Maven 3.10 or newer is needed to build from
+source.
+
+## Quick start
+
+The example in `examples/exec` has two targets. `generate` writes
+`generated.txt` from `input.txt`. `verify` depends on `generate` and compares
+the output with `expected.txt`.
 
 ```sh
 git clone https://github.com/Sifr-Dev/Crucible.git
 cd Crucible
-mvn clean verify
-```
+mvn -q verify
 
-The build produces `target/sifr-crucible.jar`; `bin/sifr-crucible` runs it.
-
-| Variable | Default | Meaning |
-|---|---|---|
-| `CRUCIBLE_HOME` | repository containing `bin/` | installation root |
-| `CRUCIBLE_JAR` | `$CRUCIBLE_HOME/target/sifr-crucible.jar` | explicit jar path |
-| `JAVA_HOME` | `java` from `PATH` | when set, uses `$JAVA_HOME/bin/java` |
-
-There is no system installer. To use it on another host, copy the jar and the
-launcher or point `CRUCIBLE_JAR` at the jar. A missing jar prints
-`Crucible jar not found` and exits 2.
-
-## Quick start
-
-A manifest is a JSON file with a version and a list of targets:
-
-```json
-{
-  "version": 1,
-  "targets": [
-    {
-      "id": "generate",
-      "adapter": "exec",
-      "argv": ["/bin/sh", "-c", "printf 'generated from declared input\\n' > generated.txt"],
-      "inputs": ["input.txt"],
-      "outputs": ["generated.txt"]
-    }
-  ]
-}
-```
-
-The example in `examples/exec/crucible.json` adds a `verify` target that depends
-on `generate` and compares the output:
-
-```sh
 bin/sifr-crucible plan examples/exec/crucible.json
 bin/sifr-crucible run  examples/exec/crucible.json
-bin/sifr-crucible run  examples/exec/crucible.json   # CACHE_HIT
-bin/sifr-crucible why  examples/exec/crucible.json
+bin/sifr-crucible run  examples/exec/crucible.json
 ```
 
-The second run prints `CACHE_HIT restored verified outputs` for both targets.
-Cache entries live under `.crucible/cache` inside the project that owns the
-manifest. The commands are `plan`, `run`, `graph` and `why`; `--jobs N` bounds
-parallelism, defaulting to `min(cores, 8)`.
+`plan` prints the resolved command for each target:
 
-Contributor rules, including the adapter contract and the test requirements, are
-in [CONTRIBUTING.md](CONTRIBUTING.md).
+```text
+generate [exec] /bin/sh -c printf 'generated from declared input\n' > generated.txt -> [generated.txt]
+verify [exec] /bin/sh -c cmp generated.txt expected.txt -> []
+```
 
-## Current capabilities
+The first `run` executes both targets:
 
-- **Strict version-1 JSON manifests** with typed targets, relative working
-  directories, declared inputs and outputs, dependencies, environment
-  allowlists, explicit argv and timeouts.
-- **Lexicographic DAG planning and explicit cycle detection.**
-- **Content-addressed, domain-separated target fingerprints** covering the
-  recipe, file contents, environment and transitive dependencies. File mtimes do
-  not affect the fingerprint.
-- **Real process execution** with bounded output capture and timeout
-  termination; children are killed on interruption.
-- **Bounded parallel scheduling** with deterministic plan-order reporting. A
-  failure skips only transitive dependents.
-- **Success-only local output caching with verified restore.** Failed and
-  timed-out targets are never cached; corrupt cache entries are rejected;
-  executable permission bits survive restore.
-- **`plan`, `run`, `graph` and `why` commands** for inspection.
-- **Eleven tool adapters plus arbitrary argv**, ten verified end to end.
+```text
+generate SUCCEEDED
+verify SUCCEEDED
+```
 
-The code path and test behind each item are listed in
-[docs/VERIFICATION.md](docs/VERIFICATION.md).
+The second `run` restores both from the local cache:
 
-## Verification
+```text
+generate CACHE_HIT restored verified outputs
+verify CACHE_HIT restored verified outputs
+```
 
-On my machine (Temurin JDK 25 and JDK 27, Maven 3.10.0, Linux x86-64):
+The cache is written to `examples/exec/.crucible/cache`. Use `why` to inspect a
+target fingerprint:
 
 ```sh
-mvn --batch-mode clean verify
+bin/sifr-crucible why examples/exec/crucible.json
 ```
 
-Both JDKs report `BUILD SUCCESS`, 12 tests, 0 failures, 0 errors, 0 skipped.
-The suite covers DAG order and cycles, fingerprint stability, interruption,
-timeout, parallelism, failure containment, cache verification and permission
-restore. The CLI path was run through `bin/sifr-crucible` against
-`examples/exec/crucible.json`: the first `run` reported `SUCCEEDED` for both
-targets, and the second reported `CACHE_HIT restored verified outputs` for both.
-The per-test detail is in [docs/VERIFICATION.md](docs/VERIFICATION.md).
+The commands are `plan`, `run`, `graph` and `why`. `--jobs N` bounds
+parallelism and defaults to `min(cores, 8)`. With no target names, every target
+is selected. With names, each named target and all of its transitive
+dependencies are selected in global plan order.
 
-## Benchmarks
+## How it decides
 
-No performance benchmark is published. Cache-hit and scheduling claims are
-correctness claims proven by the tests, not throughput measurements.
+- **Plan.** Targets are ordered topologically with a lexicographic ready queue.
+  A cycle fails before anything runs.
+- **Fingerprint.** A target hash covers the resolved recipe, the content of
+  every declared input, the values of the allowlisted and adapter-required
+  environment variables, and the transitive fingerprints of its dependencies.
+  File mtimes do not participate.
+- **Cache.** An entry is a hit only when the fingerprint matches and every
+  stored blob still matches its SHA-256. Restore reproduces the bytes and the
+  POSIX permission bits. Failed and timed-out targets are never cached.
+- **Containment.** A target that cannot start fails alone. Its dependents are
+  skipped. Independent targets continue.
 
-## Limitations
-
-- No remote cache, distributed worker, process-group guarantee or security
-  sandbox.
-- Toolchain contents not declared by a target are not reproducible.
-- Symlink inputs are rejected.
-- A failed or timed-out action is never cached.
-- Adapters do not emulate the underlying build engine's complete dependency
-  graph; CMake configuration, lockfiles and native inputs must be declared.
-- The Gradle adapter is unverified end to end.
-- Cache entries are machine-local because environment paths participate in the
-  fingerprint.
-- A target that cannot start fails alone; this is containment, not retry.
+The full contract, including what is deliberately outside it, is in
+[docs/DETERMINISM.md](docs/DETERMINISM.md).
 
 ## What it does not do
 
-Crucible does not run a remote or shared cache, does not distribute execution,
-does not isolate process groups or cgroups, does not infer a closed-world
-toolchain dependency graph, and does not describe a reproducible environment
-across machines.
+Crucible does not replace a compiler, package manager or build system. It does
+not run a remote or shared cache, distribute execution across machines, sandbox
+a process, isolate a process group, infer a closed-world toolchain dependency
+graph, or make a toolchain reproducible across machines. It does not pin
+toolchain versions and does not verify that a compiler produces the same output
+twice.
 
-## Documentation languages
+## Documentation
 
-- English: this file
-- Arabic: [README.ar.md](README.ar.md), [docs/ar/ENGINEERING.md](docs/ar/ENGINEERING.md)
+| Document | Contents |
+|---|---|
+| [Architecture](docs/ARCHITECTURE.md) | Pipeline, components, scheduling, process model, cache layout |
+| [Determinism contract](docs/DETERMINISM.md) | What a fingerprint covers, what it excludes, what is guaranteed |
+| [Verification](docs/VERIFICATION.md) | Test suite, CLI evidence, adapter matrix on this machine |
+| [Benchmarks](docs/BENCHMARKS.md) | Measured scheduling and cache numbers on this machine |
+| [Limits](docs/LIMITS.md) | Execution, cache, determinism, platform and security boundaries |
+
+Arabic editions: [README.ar.md](README.ar.md) and [docs/ar](docs/ar).
+
+## Releases
+
+A packaged jar is attached to GitHub Releases. The v0.1.0 assets were published
+before the rename and keep their `sifr-forge-0.1.0` file names. A build from
+source produces `target/sifr-crucible.jar`, and `bin/sifr-crucible` runs it. Set
+`CRUCIBLE_JAR` to use a jar from another location.
+
+Version history: [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 
-MIT; see [LICENSE](LICENSE).
+MIT, copyright 2026 Mohamed Salahy. See [LICENSE](LICENSE).
