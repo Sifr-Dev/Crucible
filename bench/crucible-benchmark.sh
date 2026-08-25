@@ -12,7 +12,7 @@ OUT="${1:?output directory required}"
 WIDTH="${2:-12}"
 LEVELS="${3:-4}"
 mkdir -p "$OUT"
-WORK="$(mktemp -d /tmp/crucible-bench-XXXXXX)"
+WORK="$(mktemp -d "${TMPDIR:-/tmp}/crucible-bench-XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
 
 python3 - "$WORK" "$WIDTH" "$LEVELS" <<'PY'
