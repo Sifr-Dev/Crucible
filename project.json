@@ -7,7 +7,7 @@
   "stack": [
     "maven"
   ],
-  "status": "experimental",
+  "status": "released",
   "primary_language": "Java",
   "license": "MIT"
 }
