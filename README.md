@@ -125,9 +125,11 @@ Arabic editions: [README.ar.md](README.ar.md) and [docs/ar](docs/ar).
 ## Releases
 
 A packaged jar is attached to GitHub Releases. The v0.1.0 assets were published
-before the rename and keep their `sifr-forge-0.1.0` file names. A build from
-source produces `target/sifr-crucible.jar`, and `bin/sifr-crucible` runs it. Set
-`CRUCIBLE_JAR` to use a jar from another location.
+before the rename and keep their `sifr-forge-0.1.0` file names and
+`dev.sifr.forge` package. A build from source produces
+`target/sifr-crucible.jar` with `dev.sifr.crucible.Main`, and
+`bin/sifr-crucible` runs it. Set `CRUCIBLE_JAR` to use a jar from another
+location.
 
 Version history: [CHANGELOG.md](CHANGELOG.md).
 

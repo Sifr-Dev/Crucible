@@ -140,9 +140,9 @@ bin/sifr-crucible why examples/exec/crucible.json
 ## الإصدارات
 
 يُرفق الجار المحزوم بإصدارات GitHub. أصول v0.1.0 نُشرت قبل إعادة التسمية
-وتحتفظ بأسماء `sifr-forge-0.1.0`. البناء من المصدر ينتج
-`target/sifr-crucible.jar`، ويشغله `bin/sifr-crucible`. اضبط `CRUCIBLE_JAR`
-لاستخدام جار من موضع آخر.
+وتحتفظ بأسماء `sifr-forge-0.1.0` وبحزمة `dev.sifr.forge`. البناء من المصدر
+ينتج `target/sifr-crucible.jar` بحزمة `dev.sifr.crucible.Main`، ويشغله
+`bin/sifr-crucible`. اضبط `CRUCIBLE_JAR` لاستخدام جار من موضع آخر.
 
 سجل التغييرات: [CHANGELOG.md](CHANGELOG.md).
 
