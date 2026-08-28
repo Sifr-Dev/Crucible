@@ -32,7 +32,8 @@ declared input tree is rejected.
 ## What the fingerprint deliberately excludes
 
 - File modification times, access times, inode numbers, ownership and extended
-  attributes. Moving a file or touching it does not invalidate a target.
+  attributes. Touching a file or changing its timestamp does not invalidate a
+  target.
 - Input permission bits. A change from 644 to 755 on an input is invisible to
   the fingerprint.
 - The order of targets in the manifest file. Targets are indexed by id.
