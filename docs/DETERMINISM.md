@@ -77,9 +77,9 @@ declared input tree is rejected.
   its version and its standard library are not hashed. Replacing a compiler
   without changing the environment values does not invalidate a cache entry.
 - **Cross-machine portability.** Environment values participate in the
-  fingerprint. `HOME`, `TMPDIR`, `XDG_CACHE_HOME` and `XDG_CONFIG_HOME` usually
-  differ between machines, so entries are local in practice. Even with matching
-  values, an unhashed toolchain can differ.
+  fingerprint. `HOME`, `TMPDIR`, `XDG_CACHE_HOME` and `XDG_CONFIG_HOME` are
+  host-specific, so entries are local. Matching values are not enough on their
+  own because an unhashed toolchain remains an unverified input.
 - **Filesystem metadata.** A restored file does not carry the original owner,
   timestamps, ACLs, extended attributes or symlink structure.
 - **Process isolation.** A child process can read and write anything the
