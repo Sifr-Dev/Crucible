@@ -1,89 +1,124 @@
 name: Release
 
-# Tags publish to Maven Central through the Central Portal.
-#
-# Required repository secrets:
-#   MAVEN_CENTRAL_USERNAME  Central Portal user token username
-#   MAVEN_CENTRAL_PASSWORD  Central Portal user token password
-#   MAVEN_GPG_PRIVATE_KEY   ASCII-armoured secret key, from
-#                           `gpg --armor --export-secret-keys <id>`
-#   MAVEN_GPG_PASSPHRASE    passphrase for that key
-#
-# Required account state:
-#   the `dev.sifr` namespace must be verified in the Central Portal, and the
-#   user token must belong to an account that can publish into it
-#
-# The signing and deployment plugins live in the `release` profile of the
-# pom, so an ordinary build never needs a key. Signing uses the plugin's Bouncy
-# Castle signer: it reads the key and the passphrase from the environment, so
-# no keyring is imported on the runner.
+# Tags publish the executable jar, a launcher archive and SHA256SUMS to the
+# GitHub Release for that tag. This workflow never deploys to Maven Central:
+# the `dev.sifr` namespace is not verified yet, and that step stays in the
+# separate, manual `maven-central.yml` workflow.
 
 on:
   push:
     tags:
       - "v*"
-  workflow_dispatch:
-    inputs:
-      tag:
-        description: "Tag to release (vX.Y.Z)"
-        required: true
 
 permissions:
   contents: read
 
 concurrency:
-  group: release-${{ github.event.inputs.tag || github.ref_name }}
+  group: release-${{ github.ref_name }}
   cancel-in-progress: false
 
 jobs:
   release:
-    name: Sign and publish to Maven Central
+    name: Build and attach release assets
     runs-on: ubuntu-24.04
+    permissions:
+      contents: write
     steps:
       - name: Check out the tag
         uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.inputs.tag || github.ref }}
+          fetch-depth: 0
 
-      - name: Set up Java and the Central Portal server
+      - name: Set up Java
         uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "25"
           cache: maven
-          server-id: central
-          server-username-env-var: MAVEN_CENTRAL_USERNAME
-          server-password-env-var: MAVEN_CENTRAL_PASSWORD
-
-      - name: Require the release secrets
-        env:
-          MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
-          MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
-          MAVEN_GPG_PRIVATE_KEY: ${{ secrets.MAVEN_GPG_PRIVATE_KEY }}
-          MAVEN_GPG_PASSPHRASE: ${{ secrets.MAVEN_GPG_PASSPHRASE }}
-        run: |
-          status=0
-          test -n "$MAVEN_CENTRAL_USERNAME" || { echo "::error::MAVEN_CENTRAL_USERNAME is not configured"; status=1; }
-          test -n "$MAVEN_CENTRAL_PASSWORD" || { echo "::error::MAVEN_CENTRAL_PASSWORD is not configured"; status=1; }
-          test -n "$MAVEN_GPG_PRIVATE_KEY" || { echo "::error::MAVEN_GPG_PRIVATE_KEY is not configured"; status=1; }
-          test -n "$MAVEN_GPG_PASSPHRASE" || { echo "::error::MAVEN_GPG_PASSPHRASE is not configured"; status=1; }
-          exit "$status"
 
       - name: Check the tag matches the project version
-        env:
-          TAG: ${{ github.event.inputs.tag || github.ref_name }}
         run: |
-          version="${TAG#v}"
-          project="$(python3 -c 'import xml.etree.ElementTree as ET; ns="{http://maven.apache.org/POM/4.0.0}"; print(ET.parse("pom.xml").getroot().find(ns + "version").text)')"
-          if [ "$version" != "$project" ]; then
-            echo "::error::tag $TAG does not match project version $project"
+          set -euo pipefail
+          tag="$GITHUB_REF_NAME"
+          if [[ ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::tag $tag does not match vMAJOR.MINOR.PATCH"
             exit 1
           fi
+          version="${tag#v}"
+          project="$(python3 -c 'import xml.etree.ElementTree as ET; ns="{http://maven.apache.org/POM/4.0.0}"; print(ET.parse("pom.xml").getroot().find(ns + "version").text)')"
+          if [ "$version" != "$project" ]; then
+            echo "::error::tag $tag does not match project version $project"
+            exit 1
+          fi
+          if [[ "$project" == *-SNAPSHOT ]]; then
+            echo "::error::project version $project is a snapshot"
+            exit 1
+          fi
+          echo "tag $tag matches project version $project"
 
-      - name: Sign and deploy
+      - name: Build and test
+        run: mvn -B verify
+
+      - name: Smoke-test the packaged jar
+        run: |
+          set -euo pipefail
+          java -jar target/sifr-crucible.jar plan examples/exec/crucible.json
+          java -jar target/sifr-crucible.jar run examples/exec/crucible.json
+          java -jar target/sifr-crucible.jar run examples/exec/crucible.json | tee "$RUNNER_TEMP/second.log"
+          grep CACHE_HIT "$RUNNER_TEMP/second.log"
+
+      - name: Stage the release assets
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          pkg="sifr-crucible-${version}"
+          stage="$RUNNER_TEMP/stage"
+          out="$RUNNER_TEMP/release"
+          mkdir -p "${stage}/${pkg}/bin" "${stage}/${pkg}/target" "$out"
+          # The archive mirrors the repository layout so the unmodified
+          # bin/sifr-crucible launcher finds target/sifr-crucible.jar.
+          install -m 0644 target/sifr-crucible.jar "${stage}/${pkg}/target/sifr-crucible.jar"
+          install -m 0755 bin/sifr-crucible "${stage}/${pkg}/bin/sifr-crucible"
+          install -m 0644 README.md LICENSE "${stage}/${pkg}/"
+          tar -czf "${out}/${pkg}.tar.gz" -C "$stage" "$pkg"
+          install -m 0644 target/sifr-crucible.jar "${out}/${pkg}.jar"
+          (
+            cd "$out"
+            sha256sum "${pkg}.jar" "${pkg}.tar.gz" > SHA256SUMS
+            sha256sum -c SHA256SUMS
+          )
+
+      - name: Smoke-test the launcher archive
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          pkg="sifr-crucible-${version}"
+          mkdir -p "$RUNNER_TEMP/unpacked"
+          tar -xzf "$RUNNER_TEMP/release/${pkg}.tar.gz" -C "$RUNNER_TEMP/unpacked"
+          "$RUNNER_TEMP/unpacked/${pkg}/bin/sifr-crucible" plan examples/exec/crucible.json
+          "$RUNNER_TEMP/unpacked/${pkg}/bin/sifr-crucible" run examples/exec/crucible.json
+
+      - name: Attach the assets to the GitHub Release
         env:
-          MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
-          MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
-          MAVEN_GPG_KEY: ${{ secrets.MAVEN_GPG_PRIVATE_KEY }}
-          MAVEN_GPG_PASSPHRASE: ${{ secrets.MAVEN_GPG_PASSPHRASE }}
-        run: mvn --batch-mode --no-transfer-progress -Prelease -Dgpg.signer=bc deploy
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          pkg="sifr-crucible-${version}"
+          out="$RUNNER_TEMP/release"
+          assets=("${out}/${pkg}.jar" "${out}/${pkg}.tar.gz" "${out}/SHA256SUMS")
+          for asset in "${assets[@]}"; do
+            test -s "$asset"
+          done
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "${assets[@]}" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "${assets[@]}" \
+              --title "Crucible ${version}" \
+              --generate-notes \
+              --verify-tag
+          fi
+          gh release view "$GITHUB_REF_NAME" --json assets --jq '.assets[].name' | tee "$RUNNER_TEMP/assets.txt"
+          for name in "${pkg}.jar" "${pkg}.tar.gz" SHA256SUMS; do
+            grep -qx "$name" "$RUNNER_TEMP/assets.txt"
+          done
