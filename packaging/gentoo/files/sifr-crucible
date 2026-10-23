@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+JAR=${CRUCIBLE_JAR:-/usr/share/java/crucible/sifr-crucible.jar}
+if [ ! -f "$JAR" ]; then
+  printf '%s\n' "Crucible jar not found: $JAR" >&2
+  exit 2
+fi
+exec "${JAVA_HOME:+$JAVA_HOME/bin/}java" -jar "$JAR" "$@"

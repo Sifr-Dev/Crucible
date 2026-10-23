@@ -1,0 +1,51 @@
+#!/usr/bin/make -f
+# Debian rules for sifr-crucible.
+#
+# The package is plain Java plus a POSIX shell launcher, so this file does not
+# use debhelper. It builds the jar with Maven and assembles the binary package
+# with dpkg-deb. It works both when this directory is copied to debian/ and
+# when it is invoked in place with `make -f packaging/debian/rules`.
+
+PACKAGE      := sifr-crucible
+DEBIAN_DIR   := $(patsubst %/,%,$(dir $(lastword $(MAKEFILE_LIST))))
+VERSION      := $(shell dpkg-parsechangelog -l$(DEBIAN_DIR)/changelog -SVersion)
+ARCH         := all
+DESTDIR      ?= $(CURDIR)/$(DEBIAN_DIR)/$(PACKAGE)
+DOCDIR       := $(DESTDIR)/usr/share/doc/$(PACKAGE)
+ifeq ($(DEBIAN_DIR),debian)
+DEB          ?= $(CURDIR)/../$(PACKAGE)_$(VERSION)_$(ARCH).deb
+else
+DEB          ?= $(CURDIR)/$(PACKAGE)_$(VERSION)_$(ARCH).deb
+endif
+JAR          := target/sifr-crucible.jar
+
+.PHONY: all build install binary clean
+
+all: build
+
+build:
+	mvn -B -DskipTests package
+	test -f $(JAR)
+
+install: build
+	install -d $(DESTDIR)/usr/share/java/crucible
+	install -m 0644 $(JAR) $(DESTDIR)/usr/share/java/crucible/$(PACKAGE).jar
+	install -d $(DESTDIR)/usr/bin
+	install -m 0755 bin/sifr-crucible $(DESTDIR)/usr/bin/$(PACKAGE)
+	install -d $(DOCDIR)/examples/exec
+	install -m 0644 README.md CHANGELOG.md $(DOCDIR)
+	install -m 0644 $(DEBIAN_DIR)/copyright $(DOCDIR)/copyright
+	gzip -9n -c $(DEBIAN_DIR)/changelog > $(DOCDIR)/changelog.Debian.gz
+	install -m 0644 examples/exec/crucible.json \
+		examples/exec/input.txt \
+		examples/exec/expected.txt $(DOCDIR)/examples/exec
+
+binary: install
+	install -d $(DESTDIR)/DEBIAN
+	dpkg-gencontrol -l$(DEBIAN_DIR)/changelog -c$(DEBIAN_DIR)/control \
+		-p$(PACKAGE) -P$(DESTDIR) -T$(DEBIAN_DIR)/substvars \
+		-f$(DEBIAN_DIR)/files -Vmisc:Depends=
+	dpkg-deb --root-owner-group --build $(DESTDIR) $(DEB)
+
+clean:
+	rm -rf $(DESTDIR) $(DEB) $(DEBIAN_DIR)/files $(DEBIAN_DIR)/substvars

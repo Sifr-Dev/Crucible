@@ -1,0 +1,29 @@
+Source: sifr-crucible
+Section: devel
+Priority: optional
+Maintainer: Mohamed Salahy <264395179+mohamedsalahi@users.noreply.github.com>
+Build-Depends: openjdk-25-jdk-headless | default-jdk-headless, maven (>= 3.10), dpkg-dev
+Standards-Version: 4.7.0
+Rules-Requires-Root: no
+Homepage: https://github.com/Sifr-Dev/Crucible
+Vcs-Git: https://github.com/Sifr-Dev/Crucible.git
+Vcs-Browser: https://github.com/Sifr-Dev/Crucible
+
+Package: sifr-crucible
+Architecture: all
+Depends: ${misc:Depends}, java25-runtime-headless | default-jre-headless
+Description: deterministic local build orchestration for polyglot projects
+ Crucible is a command line tool for repositories that already build with
+ real toolchains and want ordering, parallelism and cache decisions in one
+ declared place. A target names its recipe, working directory, inputs,
+ outputs, environment allowlist, timeout and dependencies.
+ .
+ Crucible fingerprints that declaration, schedules independent targets in
+ parallel, invokes the installed compilers and build tools, and restores only
+ successful outputs whose fingerprint still matches. The graph stays explicit,
+ the tools stay the ones the project already uses, and a second run is a cache
+ decision rather than a guess.
+ .
+ The package provides the plan, run, graph and why commands, adapters for
+ cmake, ninja, cargo, zig, go, gradle, maven, dotnet, uv, node, dart and
+ arbitrary argv, and a local content-addressed output cache.
