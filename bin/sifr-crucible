@@ -4,6 +4,22 @@ set -eu
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 CRUCIBLE_HOME=${CRUCIBLE_HOME:-"$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)"}
 JAR=${CRUCIBLE_JAR:-"$CRUCIBLE_HOME/target/sifr-crucible.jar"}
+# A package installs the jar outside the source layout: /usr/bin points at
+# /usr/share/java/crucible/sifr-crucible.jar, while a checkout keeps the jar in
+# target/. Accept either location unless CRUCIBLE_JAR names one explicitly.
+if [ ! -f "$JAR" ] && [ -z "${CRUCIBLE_JAR:-}" ]; then
+  for candidate in \
+    "$SCRIPT_DIR/../share/java/crucible/sifr-crucible.jar" \
+    "$SCRIPT_DIR/../share/java/sifr-crucible.jar" \
+    /usr/share/java/crucible/sifr-crucible.jar \
+    /usr/share/java/sifr-crucible.jar
+  do
+    if [ -f "$candidate" ]; then
+      JAR=$candidate
+      break
+    fi
+  done
+fi
 if [ ! -f "$JAR" ]; then
   printf '%s\n' "Crucible jar not found: $JAR. Run 'mvn package' or set CRUCIBLE_JAR." >&2
   exit 2
