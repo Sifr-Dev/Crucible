@@ -1,4 +1,4 @@
-# Crucible 0.1.0 for Nix.
+# Crucible 0.2.0 for Nix.
 #
 # The default source is this checkout. Override `src` with a fetchTarball or
 # fetchFromGitHub call to build a pinned release, for example:
@@ -25,7 +25,7 @@ let
 in
 pkgs.stdenv.mkDerivation {
   pname = "sifr-crucible";
-  version = "0.1.0";
+  version = "0.2.0";
 
   inherit src;
 
