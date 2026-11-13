@@ -1,8 +1,9 @@
-sifr-crucible (0.1.0-1) unstable; urgency=medium
+sifr-crucible (0.2.0-1) unstable; urgency=medium
 
-  * Initial Debian packaging.
+  * Rebuild from the v0.2.0 tag, the first release published under the
+    Crucible name.
   * Install the executable jar under /usr/share/java/crucible and the
     launcher as /usr/bin/sifr-crucible.
   * Ship the README, changelog, licence and the exec example with the package.
 
- -- Mohamed Salahy <264395179+mohamedsalahi@users.noreply.github.com>  Sun, 22 Nov 2026 14:48:20 +0200
+ -- Mohamed Salahy <264395179+mohamedsalahi@users.noreply.github.com>  Thu, 03 Dec 2026 02:04:48 +0200
