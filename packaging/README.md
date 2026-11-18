@@ -39,8 +39,10 @@ The Gentoo source hash is the SHA-256 of
 1929b9e3bf12033e4eded3ddeeada2e81df9b945eb42f39f2c9a325e884c8177
 ```
 
-Build Debian, Fedora, openSUSE and Nix packages from an unpacked `v0.2.0` tree;
-Gentoo fetches the tag tarball itself.
+The tag predates the packaging commit that points these recipes at it, so copy
+this `packaging/` directory over an unpacked `v0.2.0` tree (or work from `main`
+and use `git archive v0.2.0` for the RPM source tarball) before building
+Debian, Fedora, openSUSE or Nix packages. Gentoo fetches the tag tarball itself.
 
 ## Debian
 
