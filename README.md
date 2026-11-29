@@ -4,12 +4,8 @@
 
 [![Java](https://img.shields.io/badge/JAVA-25-ffb86b?style=for-the-badge&logo=openjdk&logoColor=0b0d10&labelColor=1b1f27)](https://openjdk.org/)
 [![Maven](https://img.shields.io/badge/BUILD-MAVEN-c71a36?style=for-the-badge&logo=apachemaven&logoColor=0b0d10&labelColor=1b1f27)](https://maven.apache.org/)
-[![CI](https://github.com/Sifr-Dev/Forge/actions/workflows/ci.yml/badge.svg)](https://github.com/Sifr-Dev/Forge/actions/workflows/ci.yml)
+[![CI](https://github.com/Sifr-Dev/Crucible/actions/workflows/ci.yml/badge.svg)](https://github.com/Sifr-Dev/Crucible/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/LICENSE-MIT-2ea043?style=for-the-badge&labelColor=1b1f27)](LICENSE)
-
-> The GitHub repository is still `Sifr-Dev/Forge`; Crucible is the product name.
-> The jar remains `target/sifr-forge.jar` and the Java package remains
-> `dev.sifr.forge`.
 
 ## What it is
 
@@ -24,40 +20,40 @@ parallel, and restores only successful outputs whose fingerprint still matches.
 - **Strict version-1 JSON manifests** with typed targets, relative working
   directories, declared inputs/outputs, dependencies, environment allowlists,
   explicit argv and timeouts.
-  Proof: `src/main/java/dev/sifr/forge/ManifestParser.java`,
-  `src/main/java/dev/sifr/forge/Manifest.java`.
+  Proof: `src/main/java/dev/sifr/crucible/ManifestParser.java`,
+  `src/main/java/dev/sifr/crucible/Manifest.java`.
 - **Lexicographic DAG planning and explicit cycle detection.**
-  Proof: `src/main/java/dev/sifr/forge/Dag.java`,
-  `ForgeTest.deterministicDagAndCycleDetection`.
+  Proof: `src/main/java/dev/sifr/crucible/Dag.java`,
+  `CrucibleTest.deterministicDagAndCycleDetection`.
 - **Content-addressed, domain-separated target fingerprints** covering the
   recipe, file contents, environment and transitive dependencies. File mtimes
   do not affect the fingerprint.
-  Proof: `src/main/java/dev/sifr/forge/FingerprintCalculator.java`,
-  `ForgeTest.inputContentChangesTransitiveFingerprintButMtimeDoesNot`.
+  Proof: `src/main/java/dev/sifr/crucible/FingerprintCalculator.java`,
+  `CrucibleTest.inputContentChangesTransitiveFingerprintButMtimeDoesNot`.
 - **Real process execution with bounded output capture and timeout
   termination.** Children are killed on interruption.
-  Proof: `src/main/java/dev/sifr/forge/ProcessExecutor.java`,
-  `ForgeTest.interruptedExecutionTerminatesChildProcess`.
+  Proof: `src/main/java/dev/sifr/crucible/ProcessExecutor.java`,
+  `CrucibleTest.interruptedExecutionTerminatesChildProcess`.
 - **Bounded parallel scheduling** (`--jobs N`, default `min(cores, 8)`) with
   deterministic plan-order reporting. A failure skips only transitive
   dependents.
-  Proof: `src/main/java/dev/sifr/forge/ForgeRunner.java`,
-  `ForgeTest.parallelExecutionPreservesDependenciesAndOrder`,
-  `ForgeTest.parallelFailureSkipsTransitiveDependentsAndNeverCaches`.
+  Proof: `src/main/java/dev/sifr/crucible/CrucibleRunner.java`,
+  `CrucibleTest.parallelExecutionPreservesDependenciesAndOrder`,
+  `CrucibleTest.parallelFailureSkipsTransitiveDependentsAndNeverCaches`.
 - **Success-only local output caching with verified restore.** Failed and
   timed-out targets are never cached; corrupt cache entries are rejected rather
   than trusted; executable permission bits survive restore.
-  Proof: `src/main/java/dev/sifr/forge/LocalCache.java`,
-  `ForgeTest.realExecutionPublishesAndRestoresOnlySuccessfulOutputs`,
-  `ForgeTest.corruptCacheIsReportedRatherThanTrusted`,
-  `ForgeTest.cacheRestorePreservesExecutablePermission`.
+  Proof: `src/main/java/dev/sifr/crucible/LocalCache.java`,
+  `CrucibleTest.realExecutionPublishesAndRestoresOnlySuccessfulOutputs`,
+  `CrucibleTest.corruptCacheIsReportedRatherThanTrusted`,
+  `CrucibleTest.cacheRestorePreservesExecutablePermission`.
 - **`plan`, `run`, `graph` and `why` commands** for inspection.
-  Proof: `src/main/java/dev/sifr/forge/Main.java`.
+  Proof: `src/main/java/dev/sifr/crucible/Main.java`.
 - **Adapters for cmake, ninja, cargo, zig, go, gradle, maven, dotnet, uv, node,
   dart and arbitrary argv.** Ten of the eleven tool adapters have been verified
   end to end against the real toolchain (cold build plus warm cache hit); the
   Gradle adapter remains unverified because a distribution Gradle differs from
-  a project wrapper. Proof: `src/main/java/dev/sifr/forge/Adapters.java`,
+  a project wrapper. Proof: `src/main/java/dev/sifr/crucible/Adapters.java`,
   `docs/ENGINEERING.md`, `examples/`.
 
 ## Quick start
@@ -65,15 +61,20 @@ parallel, and restores only successful outputs whose fingerprint still matches.
 Requirements: JDK 25+ and Maven 3.10+.
 
 ```sh
-git clone https://github.com/Sifr-Dev/Forge.git
-cd Forge
+git clone https://github.com/Sifr-Dev/Crucible.git
+cd Crucible
 JAVA_HOME=/usr/lib/jvm/java-25-openjdk mvn clean verify
 
-java -jar target/sifr-forge.jar plan examples/exec/forge.json
-java -jar target/sifr-forge.jar run  examples/exec/forge.json
-java -jar target/sifr-forge.jar run  examples/exec/forge.json   # CACHE_HIT
-java -jar target/sifr-forge.jar why  examples/exec/forge.json
+bin/sifr-crucible plan examples/exec/crucible.json
+bin/sifr-crucible run  examples/exec/crucible.json
+bin/sifr-crucible run  examples/exec/crucible.json   # CACHE_HIT
+bin/sifr-crucible why  examples/exec/crucible.json
 ```
+
+The `bin/sifr-crucible` launcher runs `target/sifr-crucible.jar`. It honours
+`CRUCIBLE_HOME` (installation root, default: the repository containing the
+launcher) and `CRUCIBLE_JAR` (explicit jar path). Cache entries live under
+`.crucible/cache` inside the project that owns the manifest.
 
 Use feature branches and Conventional Commits. Every semantic change requires
 executable tests. Do not describe a child process as a security sandbox, or
@@ -81,33 +82,40 @@ sequential scheduling as parallel.
 
 ## Verification
 
-Executed on 2026-11-28 with Temurin JDK 25.0.x and Maven 3.10.0 on Linux x86-64:
+Executed on 2026-11-29 with Temurin JDK 25 and JDK 27, Maven 3.10.0, Linux
+x86-64:
 
 ```sh
 JAVA_HOME=/usr/lib/jvm/java-25-openjdk mvn --batch-mode clean verify
+JAVA_HOME=/usr/lib/jvm/java-27-openjdk mvn --batch-mode clean verify
 ```
 
-Observed: `BUILD SUCCESS`, 12 tests, 0 failures, 0 errors, 0 skipped. The suite
-covers DAG order and cycles, fingerprint stability, interruption, timeout,
-parallelism, failure containment, cache verification and permission restore.
+Observed on both JDKs: `BUILD SUCCESS`, 12 tests, 0 failures, 0 errors, 0
+skipped. The suite covers DAG order and cycles, fingerprint stability,
+interruption, timeout, parallelism, failure containment, cache verification and
+permission restore.
 
-The CLI path above was executed: the first `run` reported `SUCCEEDED` for both
-targets, and the second reported `CACHE_HIT restored verified outputs`.
+The CLI path above was executed through `bin/sifr-crucible` against
+`examples/exec/crucible.json`: the first `run` reported `SUCCEEDED` for both
+targets, and the second reported `CACHE_HIT restored verified outputs` for
+both.
 
 ## Architecture
 
 ```text
-src/main/java/dev/sifr/forge
+src/main/java/dev/sifr/crucible
   Main.java                 CLI: plan, run, graph, why
   ManifestParser.java       strict version-1 JSON validation
   Manifest.java / Target.java  declared build model
   Dag.java                   topological planning and cycle detection
   FingerprintCalculator.java content/environment/recipe hashing
-  ForgeRunner.java           ready-set scheduling and failure propagation
+  CrucibleRunner.java        ready-set scheduling and failure propagation
   ProcessExecutor.java       ProcessBuilder, output drains, timeouts
   LocalCache.java            verified success-only output cache
   Adapters.java              toolchain-specific argv construction
   Command.java / Json.java / Hashing.java / ShellDisplay.java
+bin/sifr-crucible            launcher around the packaged jar
+bench/                       adapter matrix and scheduling benchmark scripts
 docs/decisions               recorded design decisions
 examples/                    executable manifests
 ```

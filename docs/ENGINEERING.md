@@ -2,6 +2,32 @@
 
 Product development started 2026-11-20. Initial implementation evidence is appended only after commands execute.
 
+## 2026-11-29 — product identity renamed from Forge to Crucible
+
+The earlier working name leaked into every machine-readable surface. All of it
+was renamed in one step, with no compatibility aliases: the Java package
+(`dev.sifr.forge` → `dev.sifr.crucible`), `ForgeException` → `CrucibleException`,
+`ForgeRunner` → `CrucibleRunner`, `ForgeTest` → `CrucibleTest`, the Maven
+artifactId and jar (`sifr-forge` → `sifr-crucible`), the launcher
+(`bin/sifr-forge` → `bin/sifr-crucible`), its environment variables
+(`FORGE_HOME`/`FORGE_JAR` → `CRUCIBLE_HOME`/`CRUCIBLE_JAR`), the child thread
+name, the local cache directory (`.forge/cache` → `.crucible/cache`), the
+example manifest (`forge.json` → `crucible.json`), the benchmark scripts and
+the fingerprint domain (`sifr-forge.target.v1` → `sifr-crucible.target.v1`).
+
+The fingerprint domain change is deliberate: existing Forge caches are ignored
+and every target rebuilds once rather than being restored under an identity
+that no longer exists. No compatibility shim reads the old cache path.
+
+Evidence after the rename:
+
+- `mvn --batch-mode clean verify` on JDK 25 and JDK 27: `BUILD SUCCESS`,
+  12 tests, 0 failures.
+- `bin/sifr-crucible plan|run|run|why examples/exec/crucible.json`: first run
+  `SUCCEEDED` for both targets, second run `CACHE_HIT restored verified
+  outputs` for both, cache materialized under `examples/exec/.crucible`.
+- `grep -ri forge` over the working tree returns no product-identity matches.
+
 ## 2026-11-26 — containment of target-local failures and cache permission fidelity
 
 Both defects were reproduced against the built jar before any code changed,
@@ -9,20 +35,20 @@ and both new tests fail on the pre-fix sources.
 
 ### A missing toolchain aborted the whole build
 
-`ForgeRunner.executeOne` let a `ForgeException` escape the worker task, and
+`CrucibleRunner.executeOne` let a `CrucibleException` escape the worker task, and
 `completion.take().get()` rethrew it out of `run()`. Anything raised before the
 child started — an executable that cannot be spawned, a missing declared
 input, an unusable output path — therefore destroyed the entire run. Reproduced
 with three targets at `--jobs 3`, where `missing-toolchain` used a nonexistent
 executable:
 
-- before: `sifr-forge: cannot execute /nonexistent/compiler-xyz`, CLI exit `2`;
+- before: `sifr-crucible: cannot execute /nonexistent/compiler-xyz`, CLI exit `2`;
   the independent `sibling` and the dependent's `SKIPPED` status were lost.
 - after: `missing-toolchain FAILED`, `sibling SUCCEEDED`,
   `dependent SKIPPED`, CLI exit `1`.
 
 This matters because "the installed toolchain is absent" is the ordinary
-adapter failure, not an exceptional one. A target-local `ForgeException` now
+adapter failure, not an exceptional one. A target-local `CrucibleException` now
 becomes a `FAILED` result. Cancellation is excluded by checking that the worker
 thread is already interrupted, and unexpected runtime exceptions still abort
 because they indicate an engine defect rather than a target failure.
@@ -56,7 +82,7 @@ verification is unchanged: a corrupted blob is still rejected.
   `SUCCEEDED`, `zig` `FAILED`, dependent `SKIPPED`, exit `1`.
 - Example CI smoke sequence (`plan`, `run`, `run` again, grep `CACHE_HIT`)
   passes.
-- `bench/forge-benchmark.sh 12 4` shows no scheduling regression: 48 targets
+- `bench/crucible-benchmark.sh 12 4` shows no scheduling regression: 48 targets
   cold 1636 ms at 1 worker and 367 ms at 8 (4.5×), warm ~190 ms with 48 hits,
   and the failing-root case skips 39 dependents in 151 ms with exit `1`.
 
@@ -75,7 +101,7 @@ never re-executes once cached.
 
 ### Scheduling
 
-Execution was strictly sequential. `ForgeRunner` now takes a job count and
+Execution was strictly sequential. `CrucibleRunner` now takes a job count and
 schedules by dependency indegree: a target becomes eligible when all
 dependencies have finished successfully, and eligible targets are taken in
 lexicographic id order. Results are emitted in plan order regardless of
@@ -98,7 +124,7 @@ block on interruption or failure.
 ### Adapter verification findings
 
 Running every adapter against its real toolchain (see the benchmark report
-`forge-v0.1.0.md`) found two defects:
+`crucible-v0.1.0.md`) found two defects:
 
 1. The Maven adapter executed `maven`; the executable is `mvn`.
 2. Clearing the child environment to `PATH` broke Go and Zig, which need a
