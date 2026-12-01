@@ -4,8 +4,6 @@
 
 **تنسيق بناء محلي حتمي لمشاريع متعددة اللغات، دون استبدال سلاسل الأدوات.**
 
-<img src="assets/negative-mark.svg" alt="Negative" width="64" height="64">
-
 [English](README.md) | **العربية**
 
 ## نظرة عامة
@@ -18,47 +16,29 @@ Crucible أداة سطر أوامر بجافا 25 تنفّذ مخطط أهداف
 
 الأسماء البرمجية: الاسم **Crucible**، والمستودع `Sifr-Dev/Crucible`، والحزمة
 `dev.sifr.crucible`، ومعرّف قطعة Maven هو `dev.sifr:sifr-crucible`، والجار
-`target/sifr-crucible.jar`، والمشغّل `bin/sifr-crucible`. الاسم السابق Forge
-أُزيل بالكامل دون أسماء توافق، بما في ذلك `.forge/cache` القديم.
+`target/sifr-crucible.jar`، والمشغّل `bin/sifr-crucible`. وتاريخ إعادة التسمية
+من Forge مسجّل في [docs/ar/ENGINEERING.md](docs/ar/ENGINEERING.md).
 
 ## القدرات الحالية
 
 - **ملفات بيان JSON صارمة بالإصدار 1** بأهداف محددة الأنواع، وأدلة عمل نسبية،
   ومدخلات ومخرجات معلنة، واعتماديات، وقوائم بيئة مسموح بها، و`argv` صريح،
   ومهلات.
-  الإثبات: `src/main/java/dev/sifr/crucible/ManifestParser.java`،
-  `src/main/java/dev/sifr/crucible/Manifest.java`.
 - **تخطيط DAG معجمي وكشف صريح للدورات.**
-  الإثبات: `src/main/java/dev/sifr/crucible/Dag.java`،
-  `CrucibleTest.deterministicDagAndCycleDetection`.
 - **بصمات أهداف معنونة بالمحتوى ومفصولة النطاق** تغطي الوصفة ومحتويات الملفات
   والبيئة والاعتماديات المتعدية. لا تؤثر أوقات تعديل الملفات في البصمة.
-  الإثبات: `src/main/java/dev/sifr/crucible/FingerprintCalculator.java`،
-  `CrucibleTest.inputContentChangesTransitiveFingerprintButMtimeDoesNot`.
 - **تنفيذ عمليات حقيقية مع التقاط مخرجات محدود وإنهاء بالمهلة.** تُقتل
   العمليات الابنة عند المقاطعة.
-  الإثبات: `src/main/java/dev/sifr/crucible/ProcessExecutor.java`،
-  `CrucibleTest.interruptedExecutionTerminatesChildProcess`.
 - **جدولة متوازية محدودة** (`--jobs N`، الافتراضي `min(cores, 8)`) مع تقارير
   بترتيب الخطة الحتمي. الفشل يتخطى المعتمدين المتعدين فقط.
-  الإثبات: `src/main/java/dev/sifr/crucible/CrucibleRunner.java`،
-  `CrucibleTest.parallelExecutionPreservesDependenciesAndOrder`،
-  `CrucibleTest.parallelFailureSkipsTransitiveDependentsAndNeverCaches`.
 - **تخزين مؤقت محلي للمخرجات الناجحة فقط مع استعادة متحقَّق منها.** لا تُخزَّن
   الأهداف الفاشلة أو المنتهية بالمهلة؛ تُرفض إدخالات المخزن التالفة بدل
   الوثوق بها؛ وتبقى بتات صلاحية التنفيذ بعد الاستعادة.
-  الإثبات: `src/main/java/dev/sifr/crucible/LocalCache.java`،
-  `CrucibleTest.realExecutionPublishesAndRestoresOnlySuccessfulOutputs`،
-  `CrucibleTest.corruptCacheIsReportedRatherThanTrusted`،
-  `CrucibleTest.cacheRestorePreservesExecutablePermission`.
 - **أوامر `plan` و`run` و`graph` و`why`** للفحص.
-  الإثبات: `src/main/java/dev/sifr/crucible/Main.java`.
 - **مهايئات لـ cmake وninja وcargo وzig وgo وgradle وmaven وdotnet وuv
   وnode وdart و`argv` الحر.** تحققت عشرة من أصل أحد عشر مهايئة أدوات من طرف
   إلى طرف مقابل سلسلة الأدوات الحقيقية (بناء بارد ثم إصابة مخزن دافئة)؛ وتبقى
   مهايئة Gradle غير متحققة لأن Gradle الموزّع يختلف عن غلاف المشروع.
-  الإثبات: `src/main/java/dev/sifr/crucible/Adapters.java`،
-  `docs/ENGINEERING.md`، `examples/`.
 
 ## التثبيت والتهيئة
 
@@ -70,7 +50,7 @@ Crucible أداة سطر أوامر بجافا 25 تنفّذ مخطط أهداف
 ```sh
 git clone https://github.com/Sifr-Dev/Crucible.git
 cd Crucible
-JAVA_HOME=/usr/lib/jvm/java-25-openjdk mvn clean verify
+mvn clean verify
 ```
 
 </div>
@@ -384,23 +364,24 @@ blob مفقود أو محتواه لا يطابق هاشه، أو إدخال ن�
 
 ## التحقق والاختبارات
 
-نُفّذ محليًا في 2026-11-29 باستخدام OpenJDK 25.0.5.1 و27.0.1.1 مع Maven
-3.10.0 على Linux x86-64، ويشغّل CI المجموعة نفسها على Temurin 25 و27:
+شغّلت على جهازي (OpenJDK 25.0.5.1 و27.0.1.1 مع Maven 3.10.0 على Linux
+x86-64)، ويشغّل CI المجموعة نفسها على Temurin 25 و27:
 
 <div dir="ltr" align="left">
 
 ```sh
-JAVA_HOME=/usr/lib/jvm/java-25-openjdk mvn --batch-mode clean verify
-JAVA_HOME=/usr/lib/jvm/java-27-openjdk mvn --batch-mode clean verify
+mvn --batch-mode clean verify
 ```
 
 </div>
 
 النتيجة على كلا الإصدارين: `BUILD SUCCESS`، و12 اختبارًا، و0 فشل، و0 خطأ،
 و0 متخطى. تغطي المجموعة ترتيب DAG والدورات، وثبات البصمة، والمقاطعة،
-والمهلة، والتوازي، واحتواء الفشل، والتحقق من المخزن، واستعادة الصلاحيات.
+والمهلة، والتوازي، واحتواء الفشل، والتحقق من المخزن، واستعادة الصلاحيات. وتفصيل
+كل بند مقابل شيفرته واختباره في
+[docs/VERIFICATION.md](docs/VERIFICATION.md) (بالإنجليزية).
 
-نُفّذ مسار سطر الأوامر أعلاه عبر `bin/sifr-crucible` على
+شغّلت مسار سطر الأوامر أعلاه عبر `bin/sifr-crucible` على
 `examples/exec/crucible.json`: أبلغ التشغيل الأول `SUCCEEDED` للهدفين،
 والثاني `CACHE_HIT restored verified outputs` لكليهما.
 
@@ -425,14 +406,11 @@ JAVA_HOME=/usr/lib/jvm/java-27-openjdk mvn --batch-mode clean verify
 - إدخالات المخزن محلية على الجهاز لأن مسارات البيئة تدخل البصمة.
 - الهدف الذي يتعذّر بدؤه يفشل وحده؛ هذا احتواء لا إعادة محاولة.
 
-## خارطة الطريق (غير منفّذة)
+## ما لا يفعله
 
-- مخزن بعيد ومشترك.
-- تنفيذ موزّع.
-- عزل مجموعات العمليات وcgroups.
-- مهايئة Gradle متحققة وتغطية أوسع لسلاسل الأدوات.
-- استنتاج اعتماديات سلسلة الأدوات في عالم مغلق.
-- أوصاف بيئة قابلة للإعادة عبر الأجهزة.
+لا يشغّل Crucible مخزنًا بعيدًا أو مشتركًا، ولا يوزّع التنفيذ، ولا يعزل مجموعات
+العمليات أو cgroups، ولا يستنتج رسم اعتماديات مغلقًا لسلسلة الأدوات، ولا يصف
+بيئة قابلة للإعادة عبر الأجهزة.
 
 ## الأمان
 

@@ -7,8 +7,6 @@
 [![CI](https://github.com/Sifr-Dev/Crucible/actions/workflows/ci.yml/badge.svg)](https://github.com/Sifr-Dev/Crucible/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/LICENSE-MIT-2ea043?style=for-the-badge&labelColor=1b1f27)](LICENSE)
 
-<img src="assets/negative-mark.svg" alt="Negative" width="56" height="56">
-
 **English** · [العربية](README.ar.md)
 
 ## What it is
@@ -19,115 +17,113 @@ directory, inputs, outputs, environment allowlist, timeout and dependencies.
 Crucible fingerprints that declaration, schedules independent targets in
 parallel, and restores only successful outputs whose fingerprint still matches.
 
-## Current capabilities
-
-- **Strict version-1 JSON manifests** with typed targets, relative working
-  directories, declared inputs/outputs, dependencies, environment allowlists,
-  explicit argv and timeouts.
-  Proof: `src/main/java/dev/sifr/crucible/ManifestParser.java`,
-  `src/main/java/dev/sifr/crucible/Manifest.java`.
-- **Lexicographic DAG planning and explicit cycle detection.**
-  Proof: `src/main/java/dev/sifr/crucible/Dag.java`,
-  `CrucibleTest.deterministicDagAndCycleDetection`.
-- **Content-addressed, domain-separated target fingerprints** covering the
-  recipe, file contents, environment and transitive dependencies. File mtimes
-  do not affect the fingerprint.
-  Proof: `src/main/java/dev/sifr/crucible/FingerprintCalculator.java`,
-  `CrucibleTest.inputContentChangesTransitiveFingerprintButMtimeDoesNot`.
-- **Real process execution with bounded output capture and timeout
-  termination.** Children are killed on interruption.
-  Proof: `src/main/java/dev/sifr/crucible/ProcessExecutor.java`,
-  `CrucibleTest.interruptedExecutionTerminatesChildProcess`.
-- **Bounded parallel scheduling** (`--jobs N`, default `min(cores, 8)`) with
-  deterministic plan-order reporting. A failure skips only transitive
-  dependents.
-  Proof: `src/main/java/dev/sifr/crucible/CrucibleRunner.java`,
-  `CrucibleTest.parallelExecutionPreservesDependenciesAndOrder`,
-  `CrucibleTest.parallelFailureSkipsTransitiveDependentsAndNeverCaches`.
-- **Success-only local output caching with verified restore.** Failed and
-  timed-out targets are never cached; corrupt cache entries are rejected rather
-  than trusted; executable permission bits survive restore.
-  Proof: `src/main/java/dev/sifr/crucible/LocalCache.java`,
-  `CrucibleTest.realExecutionPublishesAndRestoresOnlySuccessfulOutputs`,
-  `CrucibleTest.corruptCacheIsReportedRatherThanTrusted`,
-  `CrucibleTest.cacheRestorePreservesExecutablePermission`.
-- **`plan`, `run`, `graph` and `why` commands** for inspection.
-  Proof: `src/main/java/dev/sifr/crucible/Main.java`.
-- **Adapters for cmake, ninja, cargo, zig, go, gradle, maven, dotnet, uv, node,
-  dart and arbitrary argv.** Ten of the eleven tool adapters have been verified
-  end to end against the real toolchain (cold build plus warm cache hit); the
-  Gradle adapter remains unverified because a distribution Gradle differs from
-  a project wrapper. Proof: `src/main/java/dev/sifr/crucible/Adapters.java`,
-  `docs/ENGINEERING.md`, `examples/`.
-
-## Quick start
+Adapters exist for cmake, ninja, cargo, zig, go, gradle, maven, dotnet, uv, node,
+dart and arbitrary argv. Ten of the eleven tool adapters have been verified end
+to end against the real toolchain, cold build plus warm cache hit. The Gradle
+adapter is unverified because a distribution Gradle differs from a project
+wrapper.
 
 Requirements: JDK 25+ and Maven 3.10+.
+
+## Install
 
 ```sh
 git clone https://github.com/Sifr-Dev/Crucible.git
 cd Crucible
-JAVA_HOME=/usr/lib/jvm/java-25-openjdk mvn clean verify
+mvn clean verify
+```
 
+The build produces `target/sifr-crucible.jar`; `bin/sifr-crucible` runs it.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `CRUCIBLE_HOME` | repository containing `bin/` | installation root |
+| `CRUCIBLE_JAR` | `$CRUCIBLE_HOME/target/sifr-crucible.jar` | explicit jar path |
+| `JAVA_HOME` | `java` from `PATH` | when set, uses `$JAVA_HOME/bin/java` |
+
+There is no system installer. To use it on another host, copy the jar and the
+launcher or point `CRUCIBLE_JAR` at the jar. A missing jar prints
+`Crucible jar not found` and exits 2.
+
+## Quick start
+
+A manifest is a JSON file with a version and a list of targets:
+
+```json
+{
+  "version": 1,
+  "targets": [
+    {
+      "id": "generate",
+      "adapter": "exec",
+      "argv": ["/bin/sh", "-c", "printf 'generated from declared input\\n' > generated.txt"],
+      "inputs": ["input.txt"],
+      "outputs": ["generated.txt"]
+    }
+  ]
+}
+```
+
+The example in `examples/exec/crucible.json` adds a `verify` target that depends
+on `generate` and compares the output:
+
+```sh
 bin/sifr-crucible plan examples/exec/crucible.json
 bin/sifr-crucible run  examples/exec/crucible.json
 bin/sifr-crucible run  examples/exec/crucible.json   # CACHE_HIT
 bin/sifr-crucible why  examples/exec/crucible.json
 ```
 
-The `bin/sifr-crucible` launcher runs `target/sifr-crucible.jar`. It honours
-`CRUCIBLE_HOME` (installation root, default: the repository containing the
-launcher) and `CRUCIBLE_JAR` (explicit jar path). Cache entries live under
-`.crucible/cache` inside the project that owns the manifest.
+The second run prints `CACHE_HIT restored verified outputs` for both targets.
+Cache entries live under `.crucible/cache` inside the project that owns the
+manifest. The commands are `plan`, `run`, `graph` and `why`; `--jobs N` bounds
+parallelism, defaulting to `min(cores, 8)`.
 
-Use feature branches and Conventional Commits. Every semantic change requires
-executable tests. Do not describe a child process as a security sandbox, or
-sequential scheduling as parallel.
+Contributor rules, including the adapter contract and the test requirements, are
+in [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Current capabilities
+
+- **Strict version-1 JSON manifests** with typed targets, relative working
+  directories, declared inputs and outputs, dependencies, environment
+  allowlists, explicit argv and timeouts.
+- **Lexicographic DAG planning and explicit cycle detection.**
+- **Content-addressed, domain-separated target fingerprints** covering the
+  recipe, file contents, environment and transitive dependencies. File mtimes do
+  not affect the fingerprint.
+- **Real process execution** with bounded output capture and timeout
+  termination; children are killed on interruption.
+- **Bounded parallel scheduling** with deterministic plan-order reporting. A
+  failure skips only transitive dependents.
+- **Success-only local output caching with verified restore.** Failed and
+  timed-out targets are never cached; corrupt cache entries are rejected;
+  executable permission bits survive restore.
+- **`plan`, `run`, `graph` and `why` commands** for inspection.
+- **Eleven tool adapters plus arbitrary argv**, ten verified end to end.
+
+The code path and test behind each item are listed in
+[docs/VERIFICATION.md](docs/VERIFICATION.md).
 
 ## Verification
 
-Executed on 2026-11-29 with Temurin JDK 25 and JDK 27, Maven 3.10.0, Linux
-x86-64:
+On my machine (Temurin JDK 25 and JDK 27, Maven 3.10.0, Linux x86-64):
 
 ```sh
-JAVA_HOME=/usr/lib/jvm/java-25-openjdk mvn --batch-mode clean verify
-JAVA_HOME=/usr/lib/jvm/java-27-openjdk mvn --batch-mode clean verify
+mvn --batch-mode clean verify
 ```
 
-Observed on both JDKs: `BUILD SUCCESS`, 12 tests, 0 failures, 0 errors, 0
-skipped. The suite covers DAG order and cycles, fingerprint stability,
-interruption, timeout, parallelism, failure containment, cache verification and
-permission restore.
-
-The CLI path above was executed through `bin/sifr-crucible` against
+Both JDKs report `BUILD SUCCESS`, 12 tests, 0 failures, 0 errors, 0 skipped.
+The suite covers DAG order and cycles, fingerprint stability, interruption,
+timeout, parallelism, failure containment, cache verification and permission
+restore. The CLI path was run through `bin/sifr-crucible` against
 `examples/exec/crucible.json`: the first `run` reported `SUCCEEDED` for both
-targets, and the second reported `CACHE_HIT restored verified outputs` for
-both.
-
-## Architecture
-
-```text
-src/main/java/dev/sifr/crucible
-  Main.java                 CLI: plan, run, graph, why
-  ManifestParser.java       strict version-1 JSON validation
-  Manifest.java / Target.java  declared build model
-  Dag.java                   topological planning and cycle detection
-  FingerprintCalculator.java content/environment/recipe hashing
-  CrucibleRunner.java        ready-set scheduling and failure propagation
-  ProcessExecutor.java       ProcessBuilder, output drains, timeouts
-  LocalCache.java            verified success-only output cache
-  Adapters.java              toolchain-specific argv construction
-  Command.java / Json.java / Hashing.java / ShellDisplay.java
-bin/sifr-crucible            launcher around the packaged jar
-bench/                       adapter matrix and scheduling benchmark scripts
-docs/decisions               recorded design decisions
-examples/                    executable manifests
-```
+targets, and the second reported `CACHE_HIT restored verified outputs` for both.
+The per-test detail is in [docs/VERIFICATION.md](docs/VERIFICATION.md).
 
 ## Benchmarks
 
 No performance benchmark is published. Cache-hit and scheduling claims are
-correctness claims proven by the tests above, not throughput measurements.
+correctness claims proven by the tests, not throughput measurements.
 
 ## Limitations
 
@@ -143,14 +139,12 @@ correctness claims proven by the tests above, not throughput measurements.
   fingerprint.
 - A target that cannot start fails alone; this is containment, not retry.
 
-## Roadmap (NOT IMPLEMENTED)
+## What it does not do
 
-- Remote and shared cache.
-- Distributed execution.
-- Process-group and cgroup isolation.
-- Verified Gradle adapter and additional toolchain coverage.
-- Closed-world toolchain dependency inference.
-- Cross-machine reproducible environment descriptions.
+Crucible does not run a remote or shared cache, does not distribute execution,
+does not isolate process groups or cgroups, does not infer a closed-world
+toolchain dependency graph, and does not describe a reproducible environment
+across machines.
 
 ## Documentation languages
 
