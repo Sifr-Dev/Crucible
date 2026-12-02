@@ -1,4 +1,4 @@
-<p align="center"><img src="assets/mark.svg" width="120" alt="Crucible"></p>
+<p align="center"><img src="assets/brand/product.svg" alt="Crucible" width="64" height="64"></p>
 
 # Crucible
 
@@ -132,6 +132,8 @@ before the rename and keep their `sifr-forge-0.1.0` file names and
 location.
 
 Version history: [CHANGELOG.md](CHANGELOG.md).
+
+<p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="assets/brand/lockup-horizontal-light.svg"><img src="assets/brand/lockup-horizontal-dark.svg" alt="Sifr" width="240"></picture><br><sub><a href="https://sifr.is-a.dev/p/crucible/">Crucible</a> · part of <a href="https://sifr.is-a.dev">Sifr</a></sub></p>
 
 ## License
 
