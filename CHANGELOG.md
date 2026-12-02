@@ -26,8 +26,9 @@ First release.
 ### Changed
 
 - Renamed the engine from Forge to Crucible across the Java package, Maven
-  artifact, jar name, launcher, cache path and fingerprint domain. Release
-  assets keep the `sifr-forge-0.1.0` file names under which they were published.
+  artifact, jar name, launcher, cache path and fingerprint domain. The v0.1.0
+  release assets keep the `sifr-forge-0.1.0` file names and
+  `dev.sifr.forge.Main` entry point under which they were published.
 
 ### Verified
 
