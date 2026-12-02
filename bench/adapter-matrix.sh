@@ -10,7 +10,7 @@ cd "$(dirname "$0")/.."   # Crucible repo root
 
 JAR="$PWD/target/sifr-crucible.jar"
 OUT="${1:?output file required}"
-WORK="$(mktemp -d /tmp/crucible-adapters-XXXXXX)"
+WORK="$(mktemp -d "${TMPDIR:-/tmp}/crucible-adapters-XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
 
 case_result() {  # name status detail
