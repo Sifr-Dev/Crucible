@@ -3,7 +3,7 @@
 %{!?_docdir:%global _docdir %{_prefix}/share/doc}
 
 Name:           sifr-crucible
-Version:        0.1.0
+Version:        0.2.0
 Release:        1%{?dist}
 Summary:        Deterministic local build orchestration for polyglot projects
 License:        MIT
@@ -51,5 +51,5 @@ install -m 0755 bin/sifr-crucible %{buildroot}%{_bindir}/sifr-crucible
 %license LICENSE
 
 %changelog
-* Sun Nov 22 2026 Mohamed Salahy <264395179+mohamedsalahi@users.noreply.github.com> - 0.1.0-1
-- Initial package.
+* Thu Dec 03 2026 Mohamed Salahy <264395179+mohamedsalahi@users.noreply.github.com> - 0.2.0-1
+- Rebuild from the v0.2.0 tag.
