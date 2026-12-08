@@ -52,5 +52,5 @@ install -m 0755 bin/sifr-crucible %{buildroot}%{_bindir}/sifr-crucible
 %license LICENSE
 
 %changelog
-* Thu Dec 03 2026 Mohamed Salahy <264395179+mohamedsalahi@users.noreply.github.com> - 0.2.0-0
+* Thu Dec 03 2026 Mohamed Salahy <salahy@tutanota.com> - 0.2.0-0
 - Rebuild from the v0.2.0 tag.

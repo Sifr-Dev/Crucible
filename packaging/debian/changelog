@@ -6,4 +6,4 @@ sifr-crucible (0.2.0-1) unstable; urgency=medium
     launcher as /usr/bin/sifr-crucible.
   * Ship the README, changelog, licence and the exec example with the package.
 
- -- Mohamed Salahy <264395179+mohamedsalahi@users.noreply.github.com>  Thu, 03 Dec 2026 02:04:48 +0200
+ -- Mohamed Salahy <salahy@tutanota.com>  Thu, 03 Dec 2026 02:04:48 +0200
