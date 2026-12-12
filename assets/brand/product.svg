@@ -1,14 +1,1 @@
-<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-<g clip-path="url(#clip0_4_5505)">
-<path d="M64 0H0V64H64V0Z" fill="#020307"/>
-<path d="M64 0H0V64H64V0Z" fill="#E8EDE9"/>
-<path d="M12 12H52L45.3333 37.3333L40 50.6667H24L18.6667 37.3333L12 12Z" fill="#020307"/>
-<path d="M22.6666 21.3333H41.3333L37.8666 32.5333H26.1333L22.6666 21.3333Z" fill="#E8EDE9"/>
-<path d="M37.8666 36.2667H26.1333V40.5333H37.8666V36.2667Z" fill="#E8EDE9"/>
-</g>
-<defs>
-<clipPath id="clip0_4_5505">
-<rect width="64" height="64" fill="white"/>
-</clipPath>
-</defs>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="512" height="512" role="img" aria-label="crucible emblem"><rect x="2" y="2" width="96" height="96" rx="2" fill="#FFFFFF" stroke="#11131A" stroke-width="4"/><polygon points="20,24 80,24 68,78 32,78" fill="none" stroke="#0D0F17" stroke-width="6.5" stroke-linejoin="miter"/><polygon points="32,46 68,46 62,72 38,72" fill="#008484"/><circle cx="50" cy="32" r="6" fill="#DC3522"/></svg>
