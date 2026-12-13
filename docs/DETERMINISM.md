@@ -63,29 +63,6 @@ declared input tree is rejected.
    the wrong hash fails the target with `cache integrity check failed`. Crucible
    does not silently rebuild over a corrupt entry.
 
-## What the contract does not cover
-
-- **The compiler.** Crucible does not check output bytes against a golden hash.
-  A toolchain that embeds a timestamp, a random seed or a host name produces
-  different outputs from the same fingerprint. The cache will then restore the
-  first successful bytes on every hit, which is reproducible but not necessarily
-  what the toolchain would produce on a fresh run.
-- **Undeclared inputs.** If a command reads a file, a database or a network
-  resource that the manifest does not declare, that state is outside the
-  contract. It can change the output without changing the fingerprint.
-- **Toolchain identity.** The adapter invokes a name from `PATH`. The binary,
-  its version and its standard library are not hashed. Replacing a compiler
-  without changing the environment values does not invalidate a cache entry.
-- **Cross-machine portability.** Environment values participate in the
-  fingerprint. `HOME`, `TMPDIR`, `XDG_CACHE_HOME` and `XDG_CONFIG_HOME` are
-  host-specific, so entries are local. Matching values are not enough on their
-  own because an unhashed toolchain remains an unverified input.
-- **Filesystem metadata.** A restored file does not carry the original owner,
-  timestamps, ACLs, extended attributes or symlink structure.
-- **Process isolation.** A child process can read and write anything the
-  invoking user can reach. Determinism is a statement about the recipe, not a
-  security boundary.
-
 ## Why the cache is success-only
 
 A failed command can leave partial outputs. Caching those outputs would make a

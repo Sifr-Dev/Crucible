@@ -101,15 +101,6 @@ dependencies are selected in global plan order.
 The full contract, including what is deliberately outside it, is in
 [docs/DETERMINISM.md](docs/DETERMINISM.md).
 
-## What it does not do
-
-Crucible does not replace a compiler, package manager or build system. It does
-not run a remote or shared cache, distribute execution across machines, sandbox
-a process, isolate a process group, infer a closed-world toolchain dependency
-graph, or make a toolchain reproducible across machines. It does not pin
-toolchain versions and does not verify that a compiler produces the same output
-twice.
-
 ## Documentation
 
 | Document | Contents |
@@ -118,7 +109,6 @@ twice.
 | [Determinism contract](docs/DETERMINISM.md) | What a fingerprint covers, what it excludes, what is guaranteed |
 | [Verification](docs/VERIFICATION.md) | Test suite, CLI evidence, adapter matrix on this machine |
 | [Benchmarks](docs/BENCHMARKS.md) | Measured scheduling and cache numbers on this machine |
-| [Limits](docs/LIMITS.md) | Execution, cache, determinism, platform and security boundaries |
 
 Arabic editions: [README.ar.md](README.ar.md) and [docs/ar](docs/ar).
 
