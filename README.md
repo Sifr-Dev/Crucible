@@ -129,4 +129,4 @@ Version history: [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 
-MIT, copyright 2026 Mohamed Salahy. See [LICENSE](LICENSE).
+MIT, copyright 2026 Mohamed Salahi. See [LICENSE](LICENSE).
